@@ -460,6 +460,29 @@ export type LoyaltyAccount = {
   lastPurchaseAt: string;
 };
 
+/**
+ * Fiche client (particulier), créée automatiquement à la première commande
+ * passée avec une adresse e-mail. Les chiffres (commandes, montants) sont
+ * calculés à partir des commandes, jamais recopiés.
+ */
+export type Customer = {
+  id: string;
+  /** E-mail en minuscules : identifiant du compte client. */
+  email: string;
+  firstName: string;
+  lastName: string;
+  /** Dernier téléphone utilisé. */
+  phone: string;
+  /** Tous les téléphones utilisés (relie la fidélité, gérée par téléphone). */
+  phones: string[];
+  createdAt: string;
+  updatedAt: string;
+  lastOrderAt: string;
+  lastLoginAt?: string;
+  /** Notes de l'équipe, jamais visibles par le client. */
+  notes: InternalNote[];
+};
+
 export type SocialLinks = { instagram: string; facebook: string; tiktok: string; snapchat: string };
 
 export const postTypes = [

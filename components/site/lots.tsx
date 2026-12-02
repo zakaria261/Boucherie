@@ -8,6 +8,7 @@ import { money } from "@/lib/shop";
 import { PickupPicker } from "./pickup-picker";
 import { attemptKey, Field, rememberOrder } from "./shopping-list-form";
 import { useShop } from "./store";
+import { useAccount } from "./use-account";
 
 const CLIENT_KEY = "faubourg-client";
 
@@ -91,6 +92,18 @@ function LotOrder({ lot, marinades, onClose }: { lot: Lot; marinades: Marinade[]
   const [quantity, setQuantity] = useState(1);
   const [marinade, setMarinade] = useState("");
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", notes: "" });
+  // Client connecté : coordonnées de son espace client, sans écraser une saisie.
+  const account = useAccount();
+  useEffect(() => {
+    if (!account) return;
+    setForm((f) => ({
+      ...f,
+      firstName: f.firstName || account.firstName,
+      lastName: f.lastName || account.lastName,
+      phone: f.phone || account.phone,
+      email: f.email || account.email,
+    }));
+  }, [account]);
   const [pickup, setPickup] = useState({ date: "", time: "" });
   const [needTime, setNeedTime] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -199,7 +212,7 @@ function LotOrder({ lot, marinades, onClose }: { lot: Lot; marinades: Marinade[]
         <Field id="lot-telephone" label="Téléphone" error={errors.phone}>
           <input type="tel" inputMode="tel" autoComplete="tel" maxLength={25} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         </Field>
-        <Field id="lot-email" label="E-mail" hint="Pour recevoir la confirmation et le suivi de votre commande." error={errors.email}>
+        <Field id="lot-email" label="E-mail" hint="Confirmation, suivi de la commande et votre espace client : historique et fidélité." error={errors.email}>
           <input type="email" inputMode="email" autoComplete="email" maxLength={150} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </Field>
 

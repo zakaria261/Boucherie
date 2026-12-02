@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, NotebookPen, ShoppingBag, Store } from "lucide-react";
 import { CartLines, effectivePrice, useShop } from "./store";
 import { cartKey, formatTime, longDate, money, parisNow, addDays } from "@/lib/shop";
+import { useAccount } from "./use-account";
 
 type Slots = {
   slotsEnabled: boolean;
@@ -36,6 +37,16 @@ export function Checkout({ customerWhatsapp }: { customerWhatsapp: boolean }) {
     [notes, setNotes] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  // Client connecté : coordonnées de son espace client, sans écraser une saisie.
+  const account = useAccount();
+  useEffect(() => {
+    if (!account) return;
+    setClient((c) => ({
+      name: c.name || `${account.firstName} ${account.lastName}`.trim(),
+      phone: c.phone || account.phone,
+      email: c.email || account.email,
+    }));
+  }, [account]);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   const sameDay = cart.length > 0 && cart.every(
@@ -238,7 +249,7 @@ export function Checkout({ customerWhatsapp }: { customerWhatsapp: boolean }) {
                 value={client.email}
                 onChange={(e) => setClient({ ...client, email: e.target.value })}
               />
-              <small>Pour recevoir la confirmation et suivre votre commande (prête, en préparation…).</small>
+              <small>Confirmation, suivi (en préparation, prête…) et votre espace client : historique et fidélité.</small>
             </label>
             <label className="check-row">
               <input

@@ -4,17 +4,18 @@
 // quel que soit l'appareil ou le navigateur utilisé pour commander.
 import { cookies } from "next/headers";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { validEmail } from "../requests";
-import { exec, getOrders, one } from "./db";
+import { validEmail, validPhone } from "../requests";
+import { exec, getLoyaltyAccount, getOrders, getSettings, one } from "./db";
 import { emailLoginCode } from "./mail";
 import { publicOrder } from "./orders";
-import { hash, HttpError, rateLimit } from "./security";
+import { hash, HttpError, rateLimit, textField } from "./security";
+import { getCustomerByEmail, normalEmail, ordersOf, saveCustomer } from "./customer-records";
+import { linkEmail } from "./customer-links";
+import { balance, loyaltyKey } from "./loyalty";
 
 export const customerCookie = "faubourg_client";
 const CODE_MINUTES = 10;
 const SESSION_DAYS = 60;
-
-export const normalEmail = (value: unknown) => String(value ?? "").trim().toLowerCase();
 
 function checkedEmail(value: unknown) {
   const email = normalEmail(value);
@@ -65,6 +66,19 @@ export async function signIn(value: unknown, codeValue: unknown) {
     throw new HttpError(400, "Code incorrect. Vérifiez l’e-mail reçu.");
   }
   await exec("DELETE FROM customer_codes WHERE email = ?", email);
+  await openSession(email);
+  return email;
+}
+
+/** Connexion en un clic depuis le lien d'un e-mail de commande. */
+export async function signInWithLink(token: string) {
+  const email = await linkEmail(token);
+  if (!email) return null;
+  await openSession(email);
+  return email;
+}
+
+async function openSession(email: string) {
   const token = randomBytes(32).toString("hex");
   await exec("DELETE FROM customer_sessions WHERE expires < ?", Date.now());
   await exec(
@@ -80,7 +94,8 @@ export async function signIn(value: unknown, codeValue: unknown) {
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });
-  return email;
+  const customer = await getCustomerByEmail(email);
+  if (customer) await saveCustomer({ ...customer, lastLoginAt: new Date().toISOString() });
 }
 
 /** E-mail du client connecté, ou null. */
@@ -104,10 +119,72 @@ export async function signOut() {
 
 /** Toutes les commandes passées avec cet e-mail, les plus récentes d'abord. */
 export async function customerOrders(email: string) {
-  const orders = (await getOrders()).filter((o) => normalEmail(o.email) === email);
+  const orders = ordersOf({ email }, await getOrders());
   return orders
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100)
     .map((o) => ({ ...publicOrder(o), token: o.token }));
 }
 
+/**
+ * Fidélité du client : réunit les comptes de tous les téléphones utilisés
+ * avec son adresse (la fidélité est tenue par numéro de téléphone).
+ */
+export async function customerLoyalty(phones: string[]) {
+  const { loyalty } = await getSettings();
+  if (!loyalty.enabled) return { enabled: false as const };
+  const accounts = (await Promise.all([...new Set(phones.map(loyaltyKey))].filter((p) => p.length >= 9).map(getLoyaltyAccount))).filter(
+    (a) => !!a,
+  );
+  const points = accounts.reduce((sum, a) => sum + balance(a, loyalty), 0);
+  return {
+    enabled: true as const,
+    balance: points,
+    threshold: loyalty.threshold,
+    reward: loyalty.reward,
+    pointsPerEuro: loyalty.pointsPerEuro,
+    validityMonths: loyalty.validityMonths,
+    exclusions: loyalty.exclusions,
+    history: accounts
+      .flatMap((a) => a.transactions)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, 30)
+      .map(({ at, type, points, reason }) => ({ at, type, points, reason })),
+  };
+}
+
+/** Tout ce que voit le client connecté : profil, commandes, fidélité. */
+export async function accountView(email: string) {
+  const customer = await getCustomerByEmail(email);
+  const orders = await customerOrders(email);
+  // Téléphones de la fiche et de chaque commande : toute la fidélité du client.
+  const raw = ordersOf({ email }, await getOrders());
+  const phones = [...(customer?.phones || []), ...raw.map((o) => o.phone)].filter(Boolean);
+  return {
+    email,
+    profile: customer
+      ? { firstName: customer.firstName, lastName: customer.lastName, phone: customer.phone, since: customer.createdAt }
+      : null,
+    orders,
+    loyalty: await customerLoyalty(phones),
+  };
+}
+
+/** « Mes informations » : nom et téléphone proposés aux prochaines commandes. */
+export async function updateProfile(email: string, body: Record<string, unknown>) {
+  const customer = await getCustomerByEmail(email);
+  if (!customer) throw new HttpError(404, "Passez une première commande pour créer votre fiche.");
+  const firstName = textField(body.firstName, "Prénom", 60, 1);
+  const lastName = textField(body.lastName, "Nom", 60, 1);
+  const phone = textField(body.phone, "Téléphone", 25, 8);
+  if (!validPhone(phone)) throw new HttpError(400, "Vérifiez le numéro de téléphone.");
+  const key = loyaltyKey(phone);
+  await saveCustomer({
+    ...customer,
+    firstName,
+    lastName,
+    phone,
+    phones: customer.phones.includes(key) ? customer.phones : [...customer.phones, key],
+    updatedAt: new Date().toISOString(),
+  });
+}

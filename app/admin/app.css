@@ -2587,3 +2587,48 @@ html[data-theme="dark"] .pill.teal {
   justify-self: center;
   margin-top: 8px;
 }
+
+/* ——— Fiches clients ——— */
+.customer-initial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ios-fill-2);
+  color: var(--ios-label);
+  font-weight: 700;
+}
+.customer-initial.large {
+  width: 72px;
+  height: 72px;
+  font-size: 1.8rem;
+  background: var(--tint);
+  color: #fff;
+}
+.customer-head {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  padding-top: 8px;
+}
+.customer-head h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.loyalty-row + .loyalty-row {
+  border-top: 0.5px solid var(--ios-sep);
+}
+.loyalty-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 12px 57px;
+}
+
+/* Actions destructrices en rouge, même sur un bouton « simple ». */
+.btn.plain.destructive-text,
+.btn.destructive-text {
+  color: var(--red) !important;
+}

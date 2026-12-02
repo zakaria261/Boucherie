@@ -48,6 +48,7 @@ const extra: Record<string, string> = {
   "/admin/stock": "/admin/produits",
   "/admin/devis": "/admin/commandes",
   "/admin/clients": "/admin/plus",
+  "/admin/fiches-clients": "/admin/plus",
   "/admin/boutique": "/admin/plus",
 };
 

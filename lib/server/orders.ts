@@ -43,6 +43,7 @@ import {
 } from "../types";
 import { orderTotal } from "../requests";
 import { creditOrder } from "./loyalty";
+import { upsertCustomerFromOrder } from "./customer-records";
 
 function validOptions(product: Product, value: unknown): string[] {
   if (value === undefined) return [];
@@ -266,6 +267,8 @@ async function insertOrder(order: Order, key: string) {
     key,
     JSON.stringify(order),
   );
+  // Fiche client créée ou complétée avec la commande (même transaction).
+  await upsertCustomerFromOrder(order);
 }
 
 async function priorOrder(key: string) {

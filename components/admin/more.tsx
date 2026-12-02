@@ -20,6 +20,7 @@ import {
   Share,
   SquarePlus,
   Store,
+  UserRound,
 } from "lucide-react";
 import { api } from "./api";
 import { NavHeader, Row, Section, Sheet, useHud } from "./ui";
@@ -28,12 +29,14 @@ export function MoreScreen({
   email,
   todo,
   owner,
+  customers,
   quotes,
   toVerify,
 }: {
   email: string;
   todo: number;
   owner: boolean;
+  customers: number;
   quotes: number;
   toVerify: number;
 }) {
@@ -46,6 +49,7 @@ export function MoreScreen({
       <div className="content">
         <Section title="Commerce">
           <Row href="/admin/devis" icon={<span className="row-icon tone-blue"><FileText size={17} /></span>} label="Devis" value={quotes ? <span className="pill orange">{quotes}</span> : undefined} />
+          <Row href="/admin/fiches-clients" icon={<span className="row-icon tone-blue"><UserRound size={17} /></span>} label="Clients" detail="Fiches, historique, fidélité" value={customers ? String(customers) : undefined} />
           <Row href="/admin/clients" icon={<span className="row-icon tone-indigo"><Building2 size={17} /></span>} label="Clients professionnels" value={toVerify ? <span className="pill orange">{toVerify}</span> : undefined} />
           <Row href="/admin/commandes/nouvelle?photo=1" icon={<span className="row-icon tone-green"><Camera size={17} /></span>} label="Ajouter depuis une photo" />
           <Row href="/admin/plus/fidelite" icon={<span className="row-icon tone-yellow"><Award size={17} /></span>} label="Fidélité" />

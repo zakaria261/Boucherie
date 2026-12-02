@@ -82,4 +82,5 @@ export const TABLES = [
   "media",
   "audit",
   "loyalty_accounts",
+  "customers",
 ];

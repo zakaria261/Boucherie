@@ -13,6 +13,7 @@ import {
   Phone,
   Printer,
   StickyNote,
+  UserRound,
 } from "lucide-react";
 import { isFree, origins, preparing, recurrences, transitions, type Order, type OrderItem, type OrderStatus } from "@/lib/types";
 import { amountLabel, freeQuantity, indicativeWeight, itemLabel, orderTotal, weightLabel } from "@/lib/requests";
@@ -53,7 +54,18 @@ function details(item: OrderItem) {
   ].filter(Boolean) as string[];
 }
 
-export function OrderDetail({ initial, shopName, owner = false }: { initial: Order; shopName: string; owner?: boolean }) {
+export function OrderDetail({
+  initial,
+  shopName,
+  owner = false,
+  customerId,
+}: {
+  initial: Order;
+  shopName: string;
+  owner?: boolean;
+  /** Fiche du client (commande passée avec un e-mail). */
+  customerId?: string;
+}) {
   const { orders, setStatus, replace, refresh, remove } = useOrders();
   const router = useRouter();
   const order = orders.find((o) => o.id === initial.id) || initial;
@@ -217,6 +229,16 @@ export function OrderDetail({ initial, shopName, owner = false }: { initial: Ord
             <span>SMS</span>
           </a>
         </div>
+        {customerId && (
+          <Link transitionTypes={PUSH} href={`/admin/fiches-clients/${customerId}`} className="callout subtle compact">
+            <UserRound size={19} />
+            <span>
+              <strong>Fiche client</strong>
+              <small>Historique, produits préférés, fidélité, notes</small>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        )}
 
         {order.notes && (
           <div className="instructions" role="note">

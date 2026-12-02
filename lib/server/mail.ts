@@ -8,6 +8,7 @@ import { formatTime, longDate } from "../shop";
 import { siteUrl } from "../site";
 import { isFree, type Order, type OrderStatus } from "../types";
 import { getSettings, kvGet, kvSet } from "./db";
+import { accountLink } from "./customer-links";
 
 export type EmailDelivery = "sent" | "not-configured" | "not-requested" | "failed";
 /** Étape d'une commande qui donne lieu à un e-mail. */
@@ -186,15 +187,18 @@ export async function emailOrder(order: Order, event: OrderEmailEvent): Promise<
   if (!message || !order.email) return "not-requested";
   const settings = await getSettings();
   const subject = `${message.subject} · ${order.id}`;
+  // Espace client en un clic : historique, suivi, fidélité, sans code à saisir.
+  const account = await accountLink(order.email).catch(() => `${siteUrl}/mes-commandes`);
   const footer = `<strong style="color:#121212;">${escape(settings.name)}</strong><br>${escape(settings.address)}${
     settings.phone ? `<br><a href="tel:${settings.phone.replace(/[^+\d]/g, "")}" style="color:#121212;">${escape(settings.phone)}</a>` : ""
-  }<br><a href="${siteUrl}/mes-commandes" style="color:#121212;">Retrouver toutes mes commandes</a>`;
+  }`;
   const html = layout({
     preheader: `${message.title} — ${pickupLabel(order)}`,
     title: message.title,
     intro: message.intro(order),
     body: `${event === "Annulée" ? "" : progress(event === "reçue" ? order.status : event)}${summary(order)}
-<tr><td style="padding:24px 28px 26px;" align="left">${button(trackingLink(order), "Suivre ma commande")}</td></tr>`,
+<tr><td style="padding:24px 28px 8px;" align="left">${button(trackingLink(order), "Suivre ma commande")}</td></tr>
+<tr><td style="padding:12px 28px 26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #eeece9;border-radius:14px;"><tr><td style="padding:14px 16px;font-size:14px;line-height:1.5;color:#3f3c39;"><strong style="color:#121212;">Votre espace client</strong><br>Toutes vos commandes, leur suivi et vos points de fidélité, en un clic.<br><a href="${account}" style="color:#b81d24;font-weight:600;">Accéder à mon espace</a></td></tr></table></td></tr>`,
     footer,
   });
   const text = [
@@ -207,7 +211,7 @@ export async function emailOrder(order: Order, event: OrderEmailEvent): Promise<
     `Total : ${amountLabel(order.total)}`,
     "",
     `Suivre ma commande : ${trackingLink(order)}`,
-    `Toutes mes commandes : ${siteUrl}/mes-commandes`,
+    `Mon espace client (commandes, fidélité) : ${account}`,
     "",
     `${settings.name} — ${settings.address}${settings.phone ? ` — ${settings.phone}` : ""}`,
   ].join("\n");

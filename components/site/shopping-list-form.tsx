@@ -8,6 +8,7 @@ import { blank, draftQuantity, emptyItem, ListEditor, serializeItems, type Draft
 import { PickupPicker } from "./pickup-picker";
 import { ORDERS_KEY } from "./checkout";
 import { effectivePrice, useShop } from "./store";
+import { useAccount } from "./use-account";
 
 const DRAFT_KEY = "faubourg-liste-brouillon";
 const KEY_KEY = "faubourg-liste-cle";
@@ -145,6 +146,18 @@ export function ShoppingListForm() {
   const loaded = useRef(false);
   const top = useRef<HTMLDivElement>(null);
   const steps = useStepHistory(step, setStep);
+  // Client connecté : coordonnées de son espace client, sans écraser une saisie.
+  const account = useAccount();
+  useEffect(() => {
+    if (!account) return;
+    setDraft((f) => ({
+      ...f,
+      firstName: f.firstName || account.firstName,
+      lastName: f.lastName || account.lastName,
+      phone: f.phone || account.phone,
+      email: f.email || account.email,
+    }));
+  }, [account]);
 
   // Brouillon conservé pendant la session : une erreur ou un retour arrière
   // ne fait jamais perdre la saisie.
@@ -382,7 +395,7 @@ export function ShoppingListForm() {
         <Field id="phone" label="Téléphone" error={errors.phone} hint="Pour vous joindre si un produit manque ou si une précision est nécessaire.">
           <input type="tel" inputMode="tel" autoComplete="tel" value={draft.phone} maxLength={25} onChange={(e) => set({ phone: e.target.value })} />
         </Field>
-        <Field id="email" label="E-mail" hint="Pour recevoir la confirmation et le suivi de votre commande." error={errors.email}>
+        <Field id="email" label="E-mail" hint="Confirmation, suivi de la commande et votre espace client : historique et fidélité." error={errors.email}>
           <input type="email" inputMode="email" autoComplete="email" value={draft.email} maxLength={150} onChange={(e) => set({ email: e.target.value })} />
         </Field>
       </section>

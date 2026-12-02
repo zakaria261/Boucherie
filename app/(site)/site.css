@@ -5901,3 +5901,172 @@ html[data-theme="dark"] .slide {
     padding: 36px 40px;
   }
 }
+
+/* ═══ Mon compte : accueil, fidélité, informations ═══ */
+.account-notice {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ok) 12%, var(--bg));
+  color: var(--ink);
+  font-weight: 600;
+}
+.account-notice.warn {
+  background: color-mix(in srgb, var(--warn) 14%, var(--bg));
+}
+.account-hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.account-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.account-hello-text {
+  flex: 1;
+  min-width: 200px;
+  display: grid;
+  gap: 2px;
+}
+.account-hello-text strong {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+.account-hello-text small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.loyalty-card {
+  display: grid;
+  gap: 12px;
+  padding: 22px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #1b1714, #3a2a1f);
+  color: #fff;
+}
+.loyalty-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.site .loyalty-head h2 {
+  flex: 1;
+  color: #fff;
+  font-size: 1.15rem;
+}
+.loyalty-head svg {
+  color: #f3c969;
+}
+.loyalty-points {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.loyalty-points small {
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.loyalty-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.loyalty-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f3c969, #e8a33d);
+  transition: width 0.8s var(--ease);
+}
+.loyalty-card p {
+  color: rgba(255, 255, 255, 0.9);
+}
+.loyalty-card .fine {
+  color: rgba(255, 255, 255, 0.65);
+}
+.loyalty-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.loyalty-history ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.loyalty-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.loyalty-history li span {
+  display: grid;
+}
+.loyalty-history small {
+  opacity: 0.65;
+}
+.loyalty-history b {
+  color: #9be3b1;
+  font-variant-numeric: tabular-nums;
+}
+.loyalty-history b.minus {
+  color: #ffb3a7;
+}
+.site .profile-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profile-form {
+  display: grid;
+  gap: 12px;
+}
+.profile-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.profile-form input[readonly] {
+  color: var(--muted);
+  background: var(--sunk);
+}
+@media (min-width: 640px) {
+  .profile-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .profile-form .form-error,
+  .profile-form .form-ok,
+  .profile-form .button {
+    grid-column: 1 / -1;
+  }
+  .profile-form .button {
+    justify-self: start;
+  }
+}
+.form-ok {
+  color: var(--ok);
+  font-weight: 600;
+}

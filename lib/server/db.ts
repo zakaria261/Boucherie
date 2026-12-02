@@ -87,6 +87,9 @@ const SCHEMA = [
   // Espace client sans mot de passe : code reçu par e-mail, puis session.
   "CREATE TABLE IF NOT EXISTS customer_codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires BIGINT NOT NULL, tries INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS customer_sessions (hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires BIGINT NOT NULL)",
+  // Fiches clients et liens d'accès à l'espace client envoyés par e-mail.
+  "CREATE TABLE IF NOT EXISTS customers (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, data TEXT NOT NULL, seq BIGSERIAL)",
+  "CREATE TABLE IF NOT EXISTS customer_links (hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires BIGINT NOT NULL)",
   // Comptes de l'équipe : propriétaire ou collaborateur.
   "ALTER TABLE admins ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'owner'",
   "ALTER TABLE admins ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT ''",
@@ -188,6 +191,7 @@ export const TABLES = [
   "media",
   "audit",
   "loyalty_accounts",
+  "customers",
 ] as const;
 
 async function migrate(id: string, run: () => Promise<void>) {
