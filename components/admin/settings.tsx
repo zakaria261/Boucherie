@@ -101,6 +101,12 @@ export function ShopSettings({ initial }: { initial: Settings }) {
             placeholder: "06 12 34 56 78",
             hint: "Les clients peuvent vous écrire sur ce numéro. Facultatif : les commandes arrivent ici même sans WhatsApp.",
           })}
+          {text("googleReview", "Lien des avis Google", {
+            type: "url",
+            max: 300,
+            placeholder: "https://g.page/r/…/review",
+            hint: "Fiche Google de la boutique → « Demander des avis » → copiez le lien. Vide : le bouton ouvre votre fiche sur Google Maps.",
+          })}
         </Section>
         <Section title="Réseaux sociaux" footer="Collez l’adresse complète de votre page. Un champ vide n’est pas affiché sur le site.">
           {(

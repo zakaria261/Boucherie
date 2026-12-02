@@ -307,21 +307,6 @@ html.sheet-open .tabbar {
 .nav-icon {
   width: 44px;
 }
-/* Plusieurs icônes côte à côte : une seule capsule, comme sur iOS. */
-.nav-bar-side.end:has(> .nav-icon + .nav-icon) {
-  gap: 0;
-}
-.nav-bar-side.end > .nav-icon + .nav-icon {
-  margin-left: -1px;
-}
-.nav-bar-side.end:has(> .nav-icon + .nav-icon) > .nav-icon:first-child {
-  border-radius: 999px 0 0 999px;
-  border-right: 0;
-}
-.nav-bar-side.end:has(> .nav-icon + .nav-icon) > .nav-icon:last-child {
-  border-radius: 0 999px 999px 0;
-  border-left: 0;
-}
 .nav-text {
   padding: 0 16px;
   font-weight: 500;
@@ -2631,4 +2616,64 @@ html[data-theme="dark"] .pill.teal {
 .btn.plain.destructive-text,
 .btn.destructive-text {
   color: var(--red) !important;
+}
+
+/* ——— Reçu de commande ——— */
+.receipt-preview {
+  position: relative;
+  display: block;
+  max-height: 340px;
+  overflow: hidden;
+  padding: 14px 16px 0;
+  background: var(--ios-card);
+}
+.receipt-preview img {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+/* L'aperçu se fond vers le bas : on comprend qu'il continue. */
+.receipt-preview::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 90px;
+  background: linear-gradient(transparent, var(--ios-card));
+}
+.action-row .row-label {
+  font-weight: 500;
+}
+.action-row.destructive .row-label {
+  color: var(--red);
+}
+
+/* Filtre « Autre date » : puce lisible, sélecteur de date natif par-dessus. */
+.date-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: var(--ios-card);
+  color: var(--ios-label);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.date-chip.on {
+  background: var(--tint);
+  color: #fff;
+}
+.date-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }

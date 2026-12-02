@@ -5,7 +5,7 @@
 // d'être enregistrée ni un statut de changer : le résultat est seulement noté.
 import { amountLabel, itemLabel } from "../requests";
 import { formatTime, longDate } from "../shop";
-import { siteUrl } from "../site";
+import { reviewUrl, siteUrl } from "../site";
 import { isFree, type Order, type OrderStatus } from "../types";
 import { getSettings, kvGet, kvSet } from "./db";
 import { accountLink } from "./customer-links";
@@ -182,7 +182,12 @@ const messages: Record<OrderEmailEvent, { subject: string; title: string; intro:
 export const trackingLink = (order: Order) => `${siteUrl}/commande/suivi/${order.token}`;
 
 /** E-mail au client pour une étape de sa commande. */
-export async function emailOrder(order: Order, event: OrderEmailEvent): Promise<EmailDelivery> {
+export async function emailOrder(
+  order: Order,
+  event: OrderEmailEvent,
+  /** Renvoi demandé par la boucherie : nouvel envoi, même s'il est récent. */
+  options: { resend?: boolean } = {},
+): Promise<EmailDelivery> {
   const message = messages[event];
   if (!message || !order.email) return "not-requested";
   const settings = await getSettings();
@@ -197,7 +202,11 @@ export async function emailOrder(order: Order, event: OrderEmailEvent): Promise<
     title: message.title,
     intro: message.intro(order),
     body: `${event === "Annulée" ? "" : progress(event === "reçue" ? order.status : event)}${summary(order)}
-<tr><td style="padding:24px 28px 8px;" align="left">${button(trackingLink(order), "Suivre ma commande")}</td></tr>
+${
+      event === "Retirée"
+        ? `<tr><td style="padding:24px 28px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff8e6;border-radius:14px;"><tr><td style="padding:18px 20px;"><div style="font-size:22px;color:#e8a33d;letter-spacing:2px;">★★★★★</div><div style="font-size:16px;font-weight:700;padding-top:6px;color:#121212;">Satisfait de votre commande ?</div><div style="font-size:14px;line-height:1.5;color:#3f3c39;padding:4px 0 12px;">Un avis sur Google prend 30 secondes et aide énormément votre boucherie de quartier.</div>${button(reviewUrl(settings), "Laisser un avis Google")}</td></tr></table></td></tr>`
+        : ""
+    }<tr><td style="padding:24px 28px 8px;" align="left">${button(trackingLink(order), "Suivre ma commande")}</td></tr>
 <tr><td style="padding:12px 28px 26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #eeece9;border-radius:14px;"><tr><td style="padding:14px 16px;font-size:14px;line-height:1.5;color:#3f3c39;"><strong style="color:#121212;">Votre espace client</strong><br>Toutes vos commandes, leur suivi et vos points de fidélité, en un clic.<br><a href="${account}" style="color:#b81d24;font-weight:600;">Accéder à mon espace</a></td></tr></table></td></tr>`,
     footer,
   });
@@ -210,6 +219,7 @@ export async function emailOrder(order: Order, event: OrderEmailEvent): Promise<
     ...order.items.map((i) => `• ${itemLabel(i)} : ${amountLabel(i.total)}`),
     `Total : ${amountLabel(order.total)}`,
     "",
+    ...(event === "Retirée" ? [`Votre avis sur Google : ${reviewUrl(settings)}`] : []),
     `Suivre ma commande : ${trackingLink(order)}`,
     `Mon espace client (commandes, fidélité) : ${account}`,
     "",
@@ -221,7 +231,7 @@ export async function emailOrder(order: Order, event: OrderEmailEvent): Promise<
     html,
     text,
     replyTo: settings.email,
-    idempotencyKey: `${order.id}-${event}`,
+    idempotencyKey: options.resend ? `${order.id}-${event}-${Date.now()}` : `${order.id}-${event}`,
   });
 }
 

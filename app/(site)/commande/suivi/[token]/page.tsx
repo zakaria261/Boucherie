@@ -26,12 +26,30 @@ const reachedStatus = (order: Order, status: OrderStatus) =>
   order.status === status || order.history.some((h) => h.status === status);
 import { orderWhatsAppMessage, whatsappLink } from "@/lib/whatsapp";
 import { TrackingActions } from "@/components/site/order-tracking";
-import { directionsUrl, siteUrl, telHref } from "@/lib/site";
+import { directionsUrl, reviewUrl, siteUrl, telHref } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Suivi de commande",
-  robots: { index: false, follow: false },
-};
+/**
+ * Aperçu du lien (WhatsApp, Messages) : le reçu de la commande en image.
+ * Envoyer le lien de suivi suffit à montrer le reçu dans la conversation.
+ */
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const valid = /^[a-f0-9]{48}$/.test(token);
+  const order = valid ? await getOrder(token) : undefined;
+  return {
+    title: order ? `Commande ${order.id}` : "Suivi de commande",
+    robots: { index: false, follow: false },
+    ...(order
+      ? {
+          openGraph: {
+            title: `Reçu de commande ${order.id}`,
+            description: "Suivi en direct de votre commande, Boucherie du Faubourg.",
+            images: [{ url: `${siteUrl}/api/documents/recu/${token}`, width: 1080, alt: `Reçu de la commande ${order.id}` }],
+          },
+        }
+      : {}),
+  };
+}
 
 const headline: Record<OrderStatus, string> = {
   "Demande reçue": "Demande reçue",
@@ -285,6 +303,17 @@ export default async function Suivi({
         </section>
       )}
 
+      {order.status === "Retirée" && (
+        <section className="review-cta compact" aria-labelledby="avis-suivi">
+          <div>
+            <h2 id="avis-suivi">Merci pour votre visite !</h2>
+            <p>Satisfait ? Un avis sur Google aide énormément votre boucherie de quartier.</p>
+          </div>
+          <a className="button pill dark" href={reviewUrl(settings)} target="_blank" rel="noreferrer">
+            ★ Laisser un avis Google
+          </a>
+        </section>
+      )}
       <TrackingActions
         items={order.items}
         printable={!free}

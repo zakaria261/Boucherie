@@ -233,6 +233,13 @@ export function validateSettings(
       whatsappNumber(whatsapp).length > 15)
   )
     throw new HttpError(400, "Numéro WhatsApp invalide.");
+  // Lien d'avis : uniquement une adresse Google (fiche, Maps ou formulaire d'avis).
+  const googleReview = textField(body.googleReview ?? "", "Lien des avis Google", 300, 0);
+  if (
+    googleReview &&
+    !/^https:\/\/(g\.page\/|maps\.app\.goo\.gl\/|goo\.gl\/maps\/|search\.google\.com\/local\/writereview|(www\.)?google\.[a-z.]+\/maps)[^\s]*$/i.test(googleReview)
+  )
+    throw new HttpError(400, "Lien des avis Google invalide : collez le lien « Demander des avis » de votre fiche Google (https://…).");
   const legal = (body.legal || {}) as Record<string, unknown>;
   return {
     name: textField(body.name, "Nom de la boutique", 100),
@@ -245,6 +252,7 @@ export function validateSettings(
     email,
     phone: textField(body.phone, "Téléphone", 35, 0),
     whatsapp,
+    googleReview,
     hours: textField(body.hours ?? "", "Informations complémentaires", 1000, 0),
     story: textField(body.story, "Histoire", 6000),
     storyImage: validImage(body.storyImage),

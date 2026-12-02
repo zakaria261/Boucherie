@@ -8,7 +8,7 @@ import {
 } from "@/lib/server/db";
 import { getOffers } from "@/lib/server/offers";
 import { getFestive } from "@/lib/server/fetes";
-import { directionsUrl, siteUrl, telHref } from "@/lib/site";
+import { directionsUrl, reviewUrl, siteUrl, telHref } from "@/lib/site";
 import { scheduleLines } from "@/lib/pickup";
 import { faq } from "@/lib/faq";
 import { money } from "@/lib/shop";
@@ -320,6 +320,9 @@ export default async function Home() {
             <div>
               <h2 className="home-title">Suivez le Faubourg</h2>
               <p>Arrivages, promotions et coulisses de la boucherie, chaque semaine.</p>
+              <a className="button pill review-link" href={reviewUrl(settings)} target="_blank" rel="noreferrer">
+                ★ Laisser un avis Google
+              </a>
             </div>
             <SocialTiles links={settings.social} />
           </div>

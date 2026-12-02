@@ -6070,3 +6070,112 @@ html[data-theme="dark"] .slide {
   color: var(--ok);
   font-weight: 600;
 }
+
+/* ═══ Avis Google ═══ */
+.review-cta {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  margin: 36px 0 8px;
+  padding: 26px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #fff8e6, #fdeccd);
+  color: #121212;
+}
+html[data-theme="dark"] .review-cta {
+  background: linear-gradient(135deg, #2b2418, #362a17);
+  color: var(--ink);
+}
+.review-stars {
+  display: flex;
+  gap: 4px;
+  color: #e8a33d;
+}
+.site .review-cta h2 {
+  font-size: 1.5rem;
+}
+.review-cta p {
+  color: inherit;
+  opacity: 0.8;
+  margin-top: 4px;
+  max-width: 52ch;
+}
+.review-cta.compact {
+  margin: 20px 0;
+}
+@media (min-width: 760px) {
+  .review-cta {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    padding: 30px 36px;
+  }
+  .review-cta.compact {
+    grid-template-columns: 1fr auto;
+  }
+}
+.review-link {
+  margin-top: 16px;
+  background: var(--bg);
+}
+.contact-list a {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+.footer-brand p a,
+.menu-sheet-foot p a {
+  color: inherit;
+}
+
+/* ═══ Avis Google et adresse cliquable ═══ */
+.review-cta {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin: 36px 0 8px;
+  padding: 28px;
+  border-radius: 24px;
+  background: #fff8e6;
+  color: #121212;
+}
+html[data-theme="dark"] .review-cta {
+  background: #2a2418;
+  color: var(--ink);
+}
+.review-cta p {
+  color: var(--ink-2);
+  max-width: 52ch;
+}
+.site .review-cta h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.review-stars {
+  display: flex;
+  gap: 4px;
+  color: #e8a33d;
+}
+.review-cta.compact {
+  margin: 24px 0;
+  padding: 22px;
+}
+@media (min-width: 760px) {
+  .review-cta:not(.compact) {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 28px;
+  }
+  .review-cta.compact {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+.review-link {
+  margin-top: 16px;
+}
+.contact-list a,
+.footer-brand p a,
+.menu-sheet-foot p a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}

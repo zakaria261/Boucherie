@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, FileText, Inbox, Plus, RefreshCw, Search, X } from "lucide-react";
+import { CalendarDays, ChevronRight, FileText, Inbox, Plus, RefreshCw, Search, X } from "lucide-react";
 import { addDays, formatTime, parisNow } from "@/lib/shop";
 import { origins, type Order, type OrderOrigin } from "@/lib/types";
 import { Empty, NavHeader, PUSH, Segmented, Sheet, useHud, useScreenState } from "./ui";
@@ -171,9 +171,10 @@ export function OrdersScreen({ owner = false }: { owner?: boolean }) {
               {dayName(d)}
             </button>
           ))}
-          <label className="date-chip">
-            <span className="sr-only">Choisir une date</span>
-            <input type="date" value={day} onChange={(e) => (setDay(e.target.value), setTime(""))} />
+          <label className={`date-chip ${day && !days.includes(day) ? "on" : ""}`}>
+            <CalendarDays size={16} aria-hidden="true" />
+            {day && !days.includes(day) ? dayName(day) : "Autre date"}
+            <input type="date" aria-label="Choisir une autre date" value={day} onChange={(e) => (setDay(e.target.value), setTime(""))} />
           </label>
         </div>
         {times.length > 1 && (

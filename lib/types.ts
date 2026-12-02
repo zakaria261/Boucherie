@@ -135,6 +135,8 @@ export type Settings = {
   email: string;
   phone: string;
   whatsapp: string;
+  /** Lien « Laisser un avis » de la fiche Google (vide : recherche Google Maps). */
+  googleReview: string;
   hours: string;
   story: string;
   storyImage: string;

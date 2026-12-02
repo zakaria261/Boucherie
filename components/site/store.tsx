@@ -38,6 +38,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { scheduleLines } from "@/lib/pickup";
 import { categories } from "@/lib/types";
 import { openStatus } from "./hours";
+import { placeUrl } from "@/lib/site";
 import { Photo } from "./photo";
 import { SocialLinks } from "./social-links";
 
@@ -488,7 +489,11 @@ export function StoreShell({
         </nav>
         <div className="menu-sheet-foot">
           <ThemeToggle />
-          <p>{settings.address}</p>
+          <p>
+            <a href={placeUrl(settings.name, settings.address)} target="_blank" rel="noreferrer">
+              {settings.address}
+            </a>
+          </p>
           {settings.phone && (
             <a href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}>
               {settings.phone}
@@ -576,7 +581,11 @@ function Footer({ settings }: { settings: Settings }) {
       <div className="footer-grid">
         <div className="footer-brand">
           <Brand settings={settings} />
-          <p>{settings.address}</p>
+          <p>
+            <a href={placeUrl(settings.name, settings.address)} target="_blank" rel="noreferrer">
+              {settings.address}
+            </a>
+          </p>
           {settings.phone && (
             <a href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}>
               {settings.phone}

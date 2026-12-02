@@ -102,6 +102,7 @@ export function normalizeSettings(raw: Partial<Settings>): Settings {
     email: raw.email || "",
     phone: raw.phone || "",
     whatsapp: raw.whatsapp || "",
+    googleReview: raw.googleReview || "",
     hours: raw.hours || "",
     story: raw.story || "",
     storyImage: raw.storyImage || "/images/artisan.jpg",

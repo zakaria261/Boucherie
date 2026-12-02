@@ -14,11 +14,17 @@ import {
   Printer,
   StickyNote,
   UserRound,
+  Share,
+  Mail,
+  ArrowLeftRight,
+  XCircle,
+  Trash2,
 } from "lucide-react";
 import { isFree, origins, preparing, recurrences, transitions, type Order, type OrderItem, type OrderStatus } from "@/lib/types";
 import { amountLabel, freeQuantity, indicativeWeight, itemLabel, orderTotal, weightLabel } from "@/lib/requests";
 import { formatTime, longDate, money, portionLabel } from "@/lib/shop";
 import { whatsappLink } from "@/lib/whatsapp";
+import { siteUrl } from "@/lib/site";
 import { api, haptic } from "./api";
 import { Empty, NavHeader, PUSH, Section, Sheet, StatusPill, useHud } from "./ui";
 import { useOrders } from "./shell";
@@ -98,6 +104,47 @@ export function OrderDetail({
       await setStatus(order, status, paidAmount);
       setSheet("");
       show(status);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Reçu en image : partagé avec la feuille de partage d'iOS (WhatsApp,
+  // Messages, AirDrop…), sinon téléchargé.
+  const receiptUrl = `/api/documents/recu/${order.token}`;
+  // Adresse du site : celle du navigateur, ou l'adresse publique au rendu serveur.
+  const trackingUrl = () => `${typeof window === "undefined" ? siteUrl : location.origin}/commande/suivi/${order.token}`;
+  const receiptText = () =>
+    `Bonjour ${order.firstName || order.name.split(" ")[0]}, voici le reçu de votre commande ${order.id} (retrait ${pickup.toLowerCase()}). Suivi en direct : ${trackingUrl()}`;
+  async function shareReceipt() {
+    setError("");
+    try {
+      const response = await fetch(`${receiptUrl}?v=${encodeURIComponent(order.updatedAt)}`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Le reçu n’a pas pu être préparé. Réessayez.");
+      const file = new File([await response.blob()], `recu-${order.id}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: receiptText() });
+        haptic("success");
+      } else {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(file);
+        link.download = file.name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setError((e as Error).message);
+    }
+  }
+  async function resendEmail() {
+    setBusy(true);
+    setError("");
+    try {
+      const { order: next } = await api<{ order: Order }>(`/api/admin/orders/${order.id}/email`, "POST");
+      replace(next);
+      show("E-mail envoyé");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -239,6 +286,35 @@ export function OrderDetail({
             <ChevronRight size={18} />
           </Link>
         )}
+
+        <Section title="Reçu" footer="Une image claire, lisible d’un coup d’œil : elle s’affiche directement dans la conversation.">
+          <a className="receipt-preview" href={receiptUrl} target="_blank" rel="noreferrer" aria-label={`Voir le reçu de la commande ${order.id}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${receiptUrl}?v=${encodeURIComponent(order.updatedAt)}`} alt="" loading="lazy" />
+          </a>
+          <button type="button" className="row action-row" onClick={() => void shareReceipt()}>
+            <span className="row-icon tone-blue">
+              <Share size={17} />
+            </span>
+            <span className="row-text">
+              <span className="row-label">Envoyer le reçu…</span>
+              <span className="row-detail">WhatsApp, Messages, AirDrop, Enregistrer</span>
+            </span>
+            <ChevronRight className="row-chevron" size={18} />
+          </button>
+          {whatsappLink(order.phone, "") && (
+            <a className="row action-row" href={whatsappLink(order.phone, receiptText()) || undefined} target="_blank" rel="noreferrer">
+              <span className="row-icon tone-green">
+                <MessageCircle size={17} />
+              </span>
+              <span className="row-text">
+                <span className="row-label">Écrire au client sur WhatsApp</span>
+                <span className="row-detail">Avec le lien du suivi : le reçu s’affiche en aperçu</span>
+              </span>
+              <ChevronRight className="row-chevron" size={18} />
+            </a>
+          )}
+        </Section>
 
         {order.notes && (
           <div className="instructions" role="note">
@@ -439,10 +515,16 @@ export function OrderDetail({
                 const sent = Object.entries(order.emails || {}).filter(([, v]) => v === "sent").map(([k]) => (k === "reçue" ? "reçue" : k.toLowerCase()));
                 if (sent.length) return `envoyé (${sent.join(", ")})`;
                 const last = Object.values(order.emails || {}).pop();
-                return delivery[last || (order.email ? "not-configured" : "not-requested")];
+                // Commande antérieure aux e-mails automatiques : rien n'a été tenté.
+                return last ? delivery[last] : order.email ? "aucun envoi" : "—";
               })()}
             </span>
           </div>
+          {order.email && order.status !== "Annulée" && (
+            <button type="button" className="row add-row" disabled={busy} onClick={() => void resendEmail()}>
+              <Mail size={17} /> Envoyer l’e-mail de suivi au client
+            </button>
+          )}
           <div className="row">
             <span className="row-text">
               <span className="row-label">WhatsApp automatique au client</span>
@@ -453,26 +535,44 @@ export function OrderDetail({
           </div>
         </Section>
 
-        {allowed.length > 0 && (
-          <div className="detail-secondary">
-            {allowed.filter((s) => s !== "Annulée" && s !== action?.status).length > 0 && (
-              <button type="button" className="btn plain" onClick={() => setSheet("status")}>
-                Changer le statut…
+        {(allowed.length > 0 || owner) && (
+          <Section title="Actions">
+            {allowed.filter((st) => st !== "Annulée" && st !== action?.status).length > 0 && (
+              <button type="button" className="row action-row" onClick={() => setSheet("status")}>
+                <span className="row-icon tone-gray">
+                  <ArrowLeftRight size={17} />
+                </span>
+                <span className="row-text">
+                  <span className="row-label">Changer le statut…</span>
+                </span>
+                <ChevronRight className="row-chevron" size={18} />
               </button>
             )}
             {allowed.includes("Annulée") && (
-              <button type="button" className="btn plain destructive-text" onClick={() => setSheet("cancel")}>
-                Annuler la commande
+              <button type="button" className="row action-row destructive" onClick={() => setSheet("cancel")}>
+                <span className="row-icon tone-red">
+                  <XCircle size={17} />
+                </span>
+                <span className="row-text">
+                  <span className="row-label">Annuler la commande</span>
+                </span>
               </button>
             )}
-          </div>
+            {owner && (
+              <button type="button" className="row action-row destructive" onClick={() => setSheet("delete")}>
+                <span className="row-icon tone-red">
+                  <Trash2 size={17} />
+                </span>
+                <span className="row-text">
+                  <span className="row-label">Supprimer définitivement…</span>
+                  <span className="row-detail">Commandes de test ou en double</span>
+                </span>
+              </button>
+            )}
+          </Section>
         )}
         {!allowed.length && <Empty title={order.status === "Retirée" ? "Commande terminée" : "Commande annulée"} />}
-        {owner && (
-          <button type="button" className="btn plain destructive-text delete-order" onClick={() => setSheet("delete")}>
-            Supprimer définitivement…
-          </button>
-        )}
+
         {error && !sheet && line === null && (
           <p className="inline-error" role="alert">
             {error}

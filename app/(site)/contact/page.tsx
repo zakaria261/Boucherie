@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { faq } from "@/lib/faq";
-import { Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Navigation, Phone, Star } from "lucide-react";
 import { getSettings } from "@/lib/server/db";
 import { OpeningHours } from "@/components/site/hours";
-import { directionsUrl, telHref } from "@/lib/site";
+import { directionsUrl, placeUrl, reviewUrl, telHref } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
 import { SocialLinks, SocialTiles } from "@/components/site/social-links";
 
@@ -41,7 +41,9 @@ export default async function Contact() {
           <ul className="contact-list">
             <li>
               <MapPin size={19} />
-              <span>{s.address}</span>
+              <a href={placeUrl(s.name, s.address)} target="_blank" rel="noreferrer">
+                {s.address}
+              </a>
             </li>
             {s.phone && (
               <li>
@@ -74,6 +76,20 @@ export default async function Contact() {
         </section>
         <OpeningHours pickup={s.pickup} note={s.hours} />
       </div>
+      <section className="review-cta" aria-labelledby="avis-titre">
+        <div className="review-stars" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Star key={i} size={26} fill="currentColor" strokeWidth={0} />
+          ))}
+        </div>
+        <div>
+          <h2 id="avis-titre">Votre avis compte</h2>
+          <p>Vous avez aimé nos produits ou notre accueil ? Quelques mots sur Google nous aident énormément.</p>
+        </div>
+        <a className="button pill dark" href={reviewUrl(s)} target="_blank" rel="noreferrer">
+          <Star size={17} aria-hidden="true" /> Laisser un avis Google
+        </a>
+      </section>
       <section className="block faq" id="questions">
         <h2>Questions fréquentes</h2>
         {faq.map((f) => (

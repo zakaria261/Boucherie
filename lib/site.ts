@@ -8,3 +8,14 @@ export const directionsUrl = (address: string) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^+\d]/g, "")}`;
+
+/**
+ * Fiche de la boutique sur Google Maps (nom + adresse exacte) : ouvre
+ * l'application Plans/Maps sur téléphone, le site sur ordinateur.
+ */
+export const placeUrl = (name: string, address: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}`)}`;
+
+/** Bouton « Laisser un avis » : lien de la fiche Google, sinon la fiche sur Maps. */
+export const reviewUrl = (settings: { googleReview?: string; name: string; address: string }) =>
+  settings.googleReview || placeUrl(settings.name, settings.address);
