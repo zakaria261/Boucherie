@@ -26,6 +26,7 @@ test("plateau : nombre de personnes, version marinée, retrait à partir du lend
   await dialog.getByLabel("Prénom").fill("Sarah");
   await dialog.getByLabel("Nom", { exact: true }).fill("Lemaire");
   await dialog.getByLabel("Téléphone").fill("06 31 41 59 26");
+  await dialog.getByLabel("E-mail").fill("client@example.com");
   // Le jour même n'est jamais proposé.
   for (const label of await dialog.locator(".day-picker button").evaluateAll((els) => els.map((e) => e.textContent || "")))
     expect(label).not.toMatch(/Aujourd/);
@@ -60,7 +61,7 @@ test("plateau : budget, refus du jour même et des valeurs invalides", async ({ 
     firstName: "Test",
     lastName: "Budget",
     phone: "06 27 18 28 18",
-    email: "",
+    email: "client@example.com",
     date: later.date,
     time: later.slots[0].time,
   };

@@ -15,6 +15,7 @@ async function fillList(page: Page, phone: string) {
   await page.getByLabel("Prénom").fill("Nadia");
   await page.getByLabel("Nom", { exact: true }).fill("Haddad");
   await page.getByLabel("Téléphone").fill(phone);
+  await page.getByLabel("E-mail").fill("client@example.com");
   await page.getByLabel("Article 1", { exact: true }).fill("Os à moelle");
   await page.getByLabel("Quantité de l’article 1").fill("4");
   await page.getByRole("radiogroup", { name: "Unité de l’article 1" }).getByRole("radio", { name: "pièces" }).click();

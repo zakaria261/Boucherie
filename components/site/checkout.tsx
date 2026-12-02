@@ -111,6 +111,8 @@ export function Checkout({ customerWhatsapp }: { customerWhatsapp: boolean }) {
     e.preventDefault();
     if (busy) return;
     setError("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client.email.trim()))
+      return setError("Indiquez votre adresse e-mail : nous y envoyons la confirmation et le suivi.");
     if (!date) return setError("Choisissez un jour de retrait.");
     if (slots?.slotsEnabled && !time)
       return setError("Choisissez un créneau de retrait.");
@@ -226,14 +228,17 @@ export function Checkout({ customerWhatsapp }: { customerWhatsapp: boolean }) {
               <small>Pour vous prévenir si un produit manque.</small>
             </label>
             <label>
-              E-mail <span className="optional">facultatif</span>
+              E-mail
               <input
                 type="email"
+                inputMode="email"
                 autoComplete="email"
+                required
                 maxLength={150}
                 value={client.email}
                 onChange={(e) => setClient({ ...client, email: e.target.value })}
               />
+              <small>Pour recevoir la confirmation et suivre votre commande (prête, en préparation…).</small>
             </label>
             <label className="check-row">
               <input

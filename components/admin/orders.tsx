@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, FileText, Inbox, Plus, RefreshCw, Search, X } from "lucide-react";
 import { addDays, formatTime, parisNow } from "@/lib/shop";
 import { origins, type Order, type OrderOrigin } from "@/lib/types";
-import { Empty, NavHeader, PUSH, Segmented, useScreenState } from "./ui";
+import { Empty, NavHeader, PUSH, Segmented, Sheet, useHud, useScreenState } from "./ui";
+import { api, haptic } from "./api";
 import { useOrders } from "./shell";
 import { byPickup, dayName, isRequest, late, OrderCard } from "./order-utils";
 
@@ -19,8 +20,38 @@ const views: Record<View, (o: Order) => boolean> = {
 // Anciennes adresses (?vue=nouvelles…) des raccourcis.
 const aliases: Record<string, View> = { nouvelles: "demandes", "en-cours": "a-preparer" };
 
-export function OrdersScreen() {
-  const { orders, refresh } = useOrders();
+export function OrdersScreen({ owner = false }: { owner?: boolean }) {
+  const { orders, refresh, remove } = useOrders();
+  // Mode « Sélectionner » (propriétaire) : faire le ménage en quelques appuis.
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const { hud, show } = useHud();
+  const toggle = (id: string) => {
+    haptic();
+    setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  };
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected([]);
+  };
+  async function destroy() {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const { removed } = await api<{ removed: string[] }>("/api/admin/orders/supprimer", "POST", { ids: selected });
+      remove(removed);
+      setConfirming(false);
+      stopSelecting();
+      show(`${removed.length} commande${removed.length > 1 ? "s" : ""} supprimée${removed.length > 1 ? "s" : ""}`);
+    } catch (e) {
+      setDeleteError((e as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
   const params = useSearchParams();
   const [storedView, setView] = useScreenState<View>("orders-view", "demandes");
   // Une vue mémorisée par une ancienne version de l'app retombe sur « Demandes ».
@@ -74,7 +105,17 @@ export function OrdersScreen() {
       <NavHeader
         title="Commandes"
         actions={
+          selecting ? (
+            <button type="button" className="nav-text strong" onClick={stopSelecting}>
+              OK
+            </button>
+          ) : (
           <>
+            {owner && (
+              <button type="button" className="nav-text" onClick={() => setSelecting(true)}>
+                Sélectionner
+              </button>
+            )}
             <button type="button" className="nav-icon" aria-label="Actualiser" onClick={() => void refresh()}>
               <RefreshCw size={21} />
             </button>
@@ -82,6 +123,7 @@ export function OrdersScreen() {
               <Plus size={26} />
             </Link>
           </>
+          )
         }
       />
       <div className="content">
@@ -172,7 +214,13 @@ export function OrdersScreen() {
               </h2>
               <div className="order-grid">
                 {items.map((o) => (
-                  <OrderCard key={o.id} order={o} />
+                  <OrderCard
+                    key={o.id}
+                    order={o}
+                    selecting={selecting}
+                    selected={selected.includes(o.id)}
+                    onToggle={() => toggle(o.id)}
+                  />
                 ))}
               </div>
             </section>
@@ -203,6 +251,42 @@ export function OrdersScreen() {
           </button>
         )}
       </div>
+      {selecting && (
+        <div className="action-bar two">
+          <button
+            type="button"
+            className="btn gray large"
+            onClick={() => setSelected(selected.length === list.length ? [] : list.map((o) => o.id))}
+          >
+            {selected.length === list.length && list.length ? "Tout désélectionner" : "Tout sélectionner"}
+          </button>
+          <button
+            type="button"
+            className="btn destructive large"
+            disabled={!selected.length}
+            onClick={() => setConfirming(true)}
+          >
+            Supprimer{selected.length ? ` (${selected.length})` : ""}
+          </button>
+        </div>
+      )}
+      <Sheet open={confirming} onClose={() => setConfirming(false)} title="Supprimer les commandes">
+        <p className="sheet-text">
+          {selected.length} commande{selected.length > 1 ? "s" : ""} disparaîtr{selected.length > 1 ? "ont" : "a"} de
+          l’application, sans prévenir les clients. À réserver aux commandes de test ou en double. Les quantités encore
+          réservées reviennent en stock, et la suppression est notée dans le journal des actions.
+        </p>
+        {deleteError && <p className="inline-error" role="alert">{deleteError}</p>}
+        <div className="sheet-buttons">
+          <button type="button" className="btn destructive large" disabled={deleting} onClick={() => void destroy()}>
+            {deleting ? "Suppression…" : `Supprimer définitivement (${selected.length})`}
+          </button>
+          <button type="button" className="btn tinted large" onClick={() => setConfirming(false)}>
+            Annuler
+          </button>
+        </div>
+      </Sheet>
+      {hud}
     </>
   );
 }

@@ -51,7 +51,7 @@ const listeBody = (slot: { date: string; time: string }, patch: Record<string, u
   firstName: "Camille",
   lastName: "Martin",
   phone: "06 11 22 33 44",
-  email: "",
+  email: "client@example.com",
   date: slot.date,
   time: slot.time,
   notes: "",
@@ -131,6 +131,7 @@ test("B — liste de courses sans e-mail : saisie, modification, envoi, note, PD
   await page.getByLabel("Prénom").fill("Léa");
   await page.getByLabel("Nom", { exact: true }).fill("Durand");
   await page.getByLabel("Téléphone").fill("06 98 76 54 32");
+  await page.getByLabel("E-mail").fill("client@example.com");
   const rows = [
     ["Viande hachée", "500", "g"],
     ["Brochettes de poulet", "6", "pièces"],
@@ -432,7 +433,7 @@ test("Import photo, saisie manuelle et fidélité sur montant encaissé", async 
       origin: "photo",
       name: "Jean Petit",
       phone: "+33 6 12 12 12 12",
-      email: "",
+      email: "client@example.com",
       date,
       time: "10:00",
       notes: "",

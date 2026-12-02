@@ -87,7 +87,8 @@ function PlateauOrder({ plateau, marinades, onClose }: { plateau: Plateau; marin
     if (!form.firstName.trim()) next.firstName = "Indiquez votre prénom.";
     if (!form.lastName.trim()) next.lastName = "Indiquez votre nom.";
     if (!validPhone(form.phone.trim())) next.phone = "Indiquez un numéro de téléphone valide.";
-    if (form.email.trim() && !validEmail(form.email.trim())) next.email = "Vérifiez votre adresse e-mail.";
+    if (!form.email.trim()) next.email = "Indiquez votre adresse e-mail : nous y envoyons la confirmation et le suivi.";
+    else if (!validEmail(form.email.trim())) next.email = "Vérifiez votre adresse e-mail.";
     if (!pickup.date) next.pickup = "Choisissez un jour de retrait.";
     else if (needTime && !pickup.time) next.pickup = "Choisissez une heure de retrait.";
     setErrors(next);
@@ -214,7 +215,7 @@ function PlateauOrder({ plateau, marinades, onClose }: { plateau: Plateau; marin
         <Field id="plateau-telephone" label="Téléphone" error={errors.phone}>
           <input type="tel" inputMode="tel" autoComplete="tel" maxLength={25} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         </Field>
-        <Field id="plateau-email" label="E-mail" optional error={errors.email}>
+        <Field id="plateau-email" label="E-mail" hint="Pour recevoir la confirmation et le suivi de votre commande." error={errors.email}>
           <input type="email" inputMode="email" autoComplete="email" maxLength={150} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </Field>
 

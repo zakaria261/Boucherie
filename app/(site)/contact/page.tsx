@@ -5,7 +5,7 @@ import { getSettings } from "@/lib/server/db";
 import { OpeningHours } from "@/components/site/hours";
 import { directionsUrl, telHref } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
-import { SocialLinks } from "@/components/site/social-links";
+import { SocialLinks, SocialTiles } from "@/components/site/social-links";
 
 export const metadata: Metadata = {
   title: "Contact et accès",
@@ -26,6 +26,15 @@ export default async function Contact() {
         <span className="eyebrow">Nous trouver</span>
         <h1>Contact et accès</h1>
       </header>
+      {Object.values(s.social).some(Boolean) && (
+        <section className="social-band" aria-labelledby="reseaux-titre">
+          <div>
+            <h2 id="reseaux-titre">Suivez-nous</h2>
+            <p>Arrivages, promotions et coulisses de la boucherie : abonnez-vous pour ne rien manquer.</p>
+          </div>
+          <SocialTiles links={s.social} />
+        </section>
+      )}
       <div className="contact-grid">
         <section className="card contact-card">
           <h2>{s.name}</h2>

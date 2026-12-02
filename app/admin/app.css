@@ -2553,3 +2553,37 @@ html[data-theme="dark"] .pill.teal {
 .callout.compact {
   padding: 10px 14px;
 }
+
+/* ——— Mode « Sélectionner » des commandes ——— */
+.order-card.selecting .order-card-link {
+  width: 100%;
+  text-align: left;
+  padding-left: 52px;
+  position: relative;
+  cursor: pointer;
+}
+.select-mark {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ios-label-3);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transition: background-color 0.2s, border-color 0.2s, transform 0.25s var(--spring);
+}
+.select-mark.on {
+  background: var(--tint);
+  border-color: var(--tint);
+  transform: scale(1.06);
+}
+.order-card.selected {
+  box-shadow: 0 0 0 2px var(--tint);
+}
+.delete-order {
+  justify-self: center;
+  margin-top: 8px;
+}

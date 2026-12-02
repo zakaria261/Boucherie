@@ -3,6 +3,7 @@ import { createRequestOrder } from "@/lib/server/orders";
 import { one, saveOrder } from "@/lib/server/db";
 import { getOffers } from "@/lib/server/offers";
 import { parseListeRequest } from "@/lib/server/requests";
+import { emailOrder } from "@/lib/server/mail";
 import { notifyOwnerNewOrder } from "@/lib/server/push";
 import { BUDGET_RANGE, estimateLabel, MAX_PEOPLE, plateaux } from "@/lib/plateaux";
 import { parisNow } from "@/lib/shop";
@@ -74,7 +75,13 @@ export async function POST(request: Request) {
       items: [item],
     });
     if (created) {
-      order.push = await notifyOwnerNewOrder(order).catch(() => "failed" as const);
+      // Équipe prévenue (notification) et client rassuré (e-mail), en parallèle.
+      const [push, received] = await Promise.all([
+        notifyOwnerNewOrder(order).catch(() => "failed" as const),
+        emailOrder(order, "reçue").catch(() => "failed" as const),
+      ]);
+      order.push = push;
+      order.emails = { ...order.emails, reçue: received };
       await saveOrder(order);
     }
     return Response.json({ id: order.id, token: order.token }, { status: created ? 201 : 200 });

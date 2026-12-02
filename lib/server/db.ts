@@ -84,6 +84,9 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, sha256 TEXT UNIQUE NOT NULL, mime TEXT NOT NULL, bytes BYTEA NOT NULL, created BIGINT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS audit (id BIGSERIAL PRIMARY KEY, at BIGINT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT NOT NULL, details TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS loyalty_accounts (phone TEXT PRIMARY KEY, data TEXT NOT NULL)",
+  // Espace client sans mot de passe : code reçu par e-mail, puis session.
+  "CREATE TABLE IF NOT EXISTS customer_codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires BIGINT NOT NULL, tries INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS customer_sessions (hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires BIGINT NOT NULL)",
   // Comptes de l'équipe : propriétaire ou collaborateur.
   "ALTER TABLE admins ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'owner'",
   "ALTER TABLE admins ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT ''",

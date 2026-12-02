@@ -1,8 +1,10 @@
-import { getOrders } from "@/lib/server/db";
+import { getOrders, saveOrder } from "@/lib/server/db";
 import { actor, authorize, authorizeRead, fail, HttpError, jsonBody, textField } from "@/lib/server/security";
 import { createManualOrder, type ManualDraft } from "@/lib/server/orders";
 import { parseFreeItems, validEmail, validPhone } from "@/lib/requests";
 import { refreshSite } from "@/lib/server/refresh";
+
+import { emailOrder } from "@/lib/server/mail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,7 +65,15 @@ export async function POST(request: Request) {
       },
       actor(admin),
     );
-    if (created) refreshSite();
+    if (created) {
+      // Commande saisie par la boucherie : e-mail au client s'il a donné son adresse.
+      if (order.email) {
+        const event = order.status === "Demande reçue" || order.status === "En attente de validation" ? "reçue" : order.status;
+        order.emails = { [event]: await emailOrder(order, event).catch(() => "failed" as const) };
+        await saveOrder(order);
+      }
+      refreshSite();
+    }
     return Response.json({ order }, { status: created ? 201 : 200 });
   } catch (error) {
     return fail(error);

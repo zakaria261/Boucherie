@@ -108,6 +108,7 @@ export function ShopSettings({ initial }: { initial: Settings }) {
               ["instagram", "Instagram", "https://www.instagram.com/votrecompte"],
               ["facebook", "Facebook", "https://www.facebook.com/votrepage"],
               ["tiktok", "TikTok", "https://www.tiktok.com/@votrecompte"],
+              ["snapchat", "Snapchat", "https://www.snapchat.com/add/votrecompte"],
             ] as const
           ).map(([key, label, placeholder]) => (
             <label className="field" key={key}>

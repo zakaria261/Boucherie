@@ -2,6 +2,7 @@ import { fail, HttpError, jsonBody, rateLimit, sameOrigin } from "@/lib/server/s
 import { createRequestOrder, parseCartLines } from "@/lib/server/orders";
 import { one, saveOrder } from "@/lib/server/db";
 import { parseListeRequest } from "@/lib/server/requests";
+import { emailOrder } from "@/lib/server/mail";
 import { notifyOwnerNewOrder } from "@/lib/server/push";
 
 export const runtime = "nodejs";
@@ -30,7 +31,13 @@ export async function POST(request: Request) {
     await rateLimit("orders-global", 150, 60 * 60 * 1000);
     const { order, created } = await createRequestOrder({ ...draft, origin: "liste", catalog });
     if (created) {
-      order.push = await notifyOwnerNewOrder(order).catch(() => "failed" as const);
+      // Équipe prévenue (notification) et client rassuré (e-mail), en parallèle.
+      const [push, received] = await Promise.all([
+        notifyOwnerNewOrder(order).catch(() => "failed" as const),
+        emailOrder(order, "reçue").catch(() => "failed" as const),
+      ]);
+      order.push = push;
+      order.emails = { ...order.emails, reçue: received };
       await saveOrder(order);
     }
     return Response.json({ id: order.id, token: order.token }, { status: created ? 201 : 200 });

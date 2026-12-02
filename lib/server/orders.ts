@@ -90,8 +90,10 @@ export function parseOrderRequest(body: Record<string, unknown>): Draft {
     date = textField(body.date, "Date", 10),
     time = textField(body.time || "", "Heure", 5, 0),
     notes = textField(body.notes || "", "Précisions", 1000, 0);
+  if (!email)
+    throw new HttpError(400, "Indiquez votre adresse e-mail : nous y envoyons la confirmation et le suivi.");
   if (
-    (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     !/^\+?[\d\s().-]{8,25}$/.test(phone)
   )
     throw new HttpError(400, "Vérifiez votre e-mail et votre téléphone.");
@@ -501,6 +503,31 @@ export function changeStatus(
     // Fidélité : uniquement sur le montant réellement encaissé au retrait.
     if (status === "Retirée") await creditOrder(next, next.paidAmount, by || "?");
     return next;
+  });
+}
+
+/**
+ * Suppression définitive (commandes de test, doublons). Une commande encore
+ * active rend d'abord ses quantités au stock, comme une annulation. Chaque
+ * suppression est inscrite au journal des actions.
+ */
+export function deleteOrders(ids: string[], by: string) {
+  return transaction(async () => {
+    const removed: string[] = [];
+    for (const id of ids) {
+      const order = await getOrderById(id);
+      if (!order) continue;
+      if (order.status !== "Retirée" && order.status !== "Annulée") await release(order);
+      await exec("DELETE FROM orders WHERE id = ?", id);
+      await audit(by, "commande.suppression", "order", id, {
+        client: order.name,
+        statut: order.status,
+        total: order.total,
+        retrait: order.date,
+      });
+      removed.push(id);
+    }
+    return removed;
   });
 }
 

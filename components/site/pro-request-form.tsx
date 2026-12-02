@@ -7,7 +7,7 @@ import { formatTime, longDate } from "@/lib/shop";
 import { proActivities, recurrences, type ProActivity, type Recurrence } from "@/lib/types";
 import { blank, draftQuantity, draftWeight, emptyItem, ListEditor, serializeItems, type DraftItem } from "./list-editor";
 import { PickupPicker } from "./pickup-picker";
-import { attemptKey, Field, rememberOrder } from "./shopping-list-form";
+import { attemptKey, Field, rememberOrder, useStepHistory } from "./shopping-list-form";
 import { useShop } from "./store";
 
 export const PRO_TERMS =
@@ -85,6 +85,7 @@ function ProForm() {
   const [kind, setKind] = useState<Kind>(params.get("type") === "commande" ? "commande" : "devis");
   const [d, setD] = useState<Draft>(empty);
   const [step, setStep] = useState<"saisie" | "recap">("saisie");
+  const steps = useStepHistory(step, setStep);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [itemErrors, setItemErrors] = useState<Record<number, string>>({});
   const [needTime, setNeedTime] = useState(true);
@@ -147,7 +148,7 @@ function ProForm() {
       return;
     }
     set({ items: filled });
-    setStep("recap");
+    steps.open();
     top.current?.scrollIntoView({ block: "start" });
   }
 
@@ -301,7 +302,7 @@ function ProForm() {
             </p>
           )}
           <div className="form-actions">
-            <button type="button" className="button outline" disabled={busy} onClick={() => setStep("saisie")}>
+            <button type="button" className="button outline" disabled={busy} onClick={() => steps.back()}>
               <Pencil size={17} /> Modifier
             </button>
             <button type="button" className="button primary grow" disabled={busy} aria-busy={busy} onClick={() => void send()}>

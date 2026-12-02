@@ -81,6 +81,31 @@ export function listNames(): string[] {
   }
 }
 
+/**
+ * Récapitulatif dans l'historique du navigateur : le geste « retour » de
+ * l'iPhone (ou la flèche ←) ramène au formulaire au lieu de quitter la page.
+ * Renvoie la fonction qui ouvre le récapitulatif et celle qui en revient.
+ */
+export function useStepHistory(step: "saisie" | "recap", setStep: (s: "saisie" | "recap") => void) {
+  useEffect(() => {
+    // Rechargement sur le récapitulatif : on repart proprement du formulaire.
+    if (location.hash === "#recapitulatif") history.replaceState(null, "", location.pathname + location.search);
+    const onPop = () => setStep(location.hash === "#recapitulatif" ? "recap" : "saisie");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [setStep]);
+  return {
+    open() {
+      history.pushState({ step: "recap" }, "", "#recapitulatif");
+      setStep("recap");
+    },
+    back() {
+      if (step === "recap" && location.hash === "#recapitulatif") history.back();
+      else setStep("saisie");
+    },
+  };
+}
+
 /** Mémorise un suivi dans « Mes commandes » (sur cet appareil uniquement). */
 export function rememberOrder(token: string, id: string) {
   try {
@@ -119,6 +144,7 @@ export function ShoppingListForm() {
   const [addedNotice, setAddedNotice] = useState<string[]>([]);
   const loaded = useRef(false);
   const top = useRef<HTMLDivElement>(null);
+  const steps = useStepHistory(step, setStep);
 
   // Brouillon conservé pendant la session : une erreur ou un retour arrière
   // ne fait jamais perdre la saisie.
@@ -154,7 +180,8 @@ export function ShoppingListForm() {
     if (!draft.firstName.trim()) next.firstName = "Indiquez votre prénom.";
     if (!draft.lastName.trim()) next.lastName = "Indiquez votre nom.";
     if (!validPhone(draft.phone.trim())) next.phone = "Indiquez un numéro de téléphone valide.";
-    if (draft.email.trim() && !validEmail(draft.email.trim())) next.email = "Vérifiez votre adresse e-mail.";
+    if (!draft.email.trim()) next.email = "Indiquez votre adresse e-mail : nous y envoyons la confirmation et le suivi.";
+    else if (!validEmail(draft.email.trim())) next.email = "Vérifiez votre adresse e-mail.";
     if (!draft.date) next.pickup = "Choisissez une date de récupération.";
     else if (needTime && !draft.time) next.pickup = "Choisissez une heure de récupération.";
     const indexes = draft.items.map((item, i) => (blank(item) ? -1 : i)).filter((i) => i >= 0);
@@ -175,7 +202,7 @@ export function ShoppingListForm() {
     }
     // Les lignes laissées vides ne sont pas envoyées.
     set({ items: filled });
-    setStep("recap");
+    steps.open();
     top.current?.scrollIntoView({ block: "start" });
   }
 
@@ -278,6 +305,9 @@ export function ShoppingListForm() {
               <p className="paper-cart-total">
                 Panier : <strong>{money(total)}</strong> · liste : prix confirmés par la boucherie
               </p>
+              <button type="button" className="link-button" disabled={busy} onClick={() => setJoinCart(false)}>
+                Envoyer la liste sans le panier
+              </button>
             </div>
           )}
           {draft.notes && (
@@ -287,13 +317,21 @@ export function ShoppingListForm() {
           )}
         </article>
         <p className="commercial-note">{COMMERCIAL_TEXT}</p>
+        {!joined && count > 0 && (
+          <p className="recap-cart-note">
+            Votre panier ({count} article{count > 1 ? "s" : ""}) reste de côté : il n’est pas envoyé avec cette liste.{" "}
+            <button type="button" className="link-button" disabled={busy} onClick={() => setJoinCart(true)}>
+              Le joindre à nouveau
+            </button>
+          </p>
+        )}
         {sendError && (
           <p className="form-error" role="alert">
             {sendError}
           </p>
         )}
         <div className="form-actions">
-          <button type="button" className="button outline" disabled={busy} onClick={() => setStep("saisie")}>
+          <button type="button" className="button outline" disabled={busy} onClick={() => steps.back()}>
             <Pencil size={17} /> Modifier
           </button>
           <button type="button" className="button primary grow" disabled={busy} aria-busy={busy} onClick={() => void send()}>
@@ -306,6 +344,23 @@ export function ShoppingListForm() {
             )}
           </button>
         </div>
+        <p className="recap-abandon">
+          <button
+            type="button"
+            className="link-button"
+            disabled={busy}
+            onClick={() => {
+              if (!confirm("Abandonner cette liste ? Elle ne sera pas envoyée et sa saisie sera effacée. Votre panier est conservé.")) return;
+              try {
+                sessionStorage.removeItem(DRAFT_KEY);
+                sessionStorage.removeItem(KEY_KEY);
+              } catch {}
+              router.push("/");
+            }}
+          >
+            Abandonner sans envoyer
+          </button>
+        </p>
       </div>
     );
 
@@ -327,7 +382,7 @@ export function ShoppingListForm() {
         <Field id="phone" label="Téléphone" error={errors.phone} hint="Pour vous joindre si un produit manque ou si une précision est nécessaire.">
           <input type="tel" inputMode="tel" autoComplete="tel" value={draft.phone} maxLength={25} onChange={(e) => set({ phone: e.target.value })} />
         </Field>
-        <Field id="email" label="E-mail" optional error={errors.email}>
+        <Field id="email" label="E-mail" hint="Pour recevoir la confirmation et le suivi de votre commande." error={errors.email}>
           <input type="email" inputMode="email" autoComplete="email" value={draft.email} maxLength={150} onChange={(e) => set({ email: e.target.value })} />
         </Field>
       </section>

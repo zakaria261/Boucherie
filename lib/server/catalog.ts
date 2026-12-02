@@ -196,17 +196,19 @@ const socialHosts: Record<keyof SocialLinks, RegExp> = {
   instagram: /^https:\/\/(www\.)?instagram\.com\/[\w.\-/]+$/i,
   facebook: /^https:\/\/(www\.|m\.)?(facebook|fb)\.com\/[\w.\-/?=&%]+$/i,
   tiktok: /^https:\/\/(www\.)?tiktok\.com\/@[\w.\-]+\/?$/i,
+  snapchat: /^https:\/\/(www\.)?snapchat\.com\/(add\/[\w.\-]+|t\/[\w\-]+|@[\w.\-]+)\/?(\?[\w=&%.\-]*)?$/i,
 };
 const socialNames: Record<keyof SocialLinks, string> = {
   instagram: "Instagram",
   facebook: "Facebook",
   tiktok: "TikTok",
+  snapchat: "Snapchat",
 };
 
 /** Liens des réseaux sociaux : adresse complète du bon site, ou vide. */
 function social(raw: unknown): SocialLinks {
   const value = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const result = { instagram: "", facebook: "", tiktok: "" } as SocialLinks;
+  const result = { instagram: "", facebook: "", tiktok: "", snapchat: "" } as SocialLinks;
   for (const key of Object.keys(result) as (keyof SocialLinks)[]) {
     const url = textField(value[key] ?? "", socialNames[key], 200, 0);
     if (url && !socialHosts[key].test(url))

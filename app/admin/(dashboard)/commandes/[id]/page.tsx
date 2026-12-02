@@ -10,8 +10,8 @@ export default async function OrderPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
   const order = await getOrderById((await params).id);
   if (!order) notFound();
-  return <OrderDetail initial={order} shopName={(await getSettings()).name} />;
+  return <OrderDetail initial={order} shopName={(await getSettings()).name} owner={admin.role === "owner"} />;
 }

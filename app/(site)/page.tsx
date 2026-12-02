@@ -15,6 +15,7 @@ import { money } from "@/lib/shop";
 import { Photo } from "@/components/site/photo";
 import { ProductCard } from "@/components/site/product-card";
 import { PostCard } from "@/components/site/post-card";
+import { SocialTiles } from "@/components/site/social-links";
 import { HeroSlider, ProductTabs, Rail, type Slide } from "@/components/site/home";
 
 export default async function Home() {
@@ -312,6 +313,18 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {Object.values(settings.social).some(Boolean) && (
+        <section className="home-section">
+          <div className="social-band">
+            <div>
+              <h2 className="home-title">Suivez le Faubourg</h2>
+              <p>Arrivages, promotions et coulisses de la boucherie, chaque semaine.</p>
+            </div>
+            <SocialTiles links={settings.social} />
+          </div>
+        </section>
+      )}
 
       <section className="home-section">
         <div className="tiles">

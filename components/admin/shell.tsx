@@ -25,6 +25,8 @@ type OrdersContext = {
   orders: Order[];
   refresh: () => Promise<void>;
   replace: (order: Order) => void;
+  /** Retire des commandes de la liste (après suppression définitive). */
+  remove: (ids: string[]) => void;
   setStatus: (order: Order, status: OrderStatus, paidAmount?: number) => Promise<Order>;
   offline: boolean;
 };
@@ -238,6 +240,9 @@ export function AdminShell({
         : [order, ...list],
     );
   }, []);
+  const remove = useCallback((ids: string[]) => {
+    setOrders((list) => list.filter((o) => !ids.includes(o.id)));
+  }, []);
   const setStatus = useCallback(
     async (order: Order, status: OrderStatus, paidAmount?: number) => {
       const { order: next } = await api<{ order: Order }>(
@@ -261,7 +266,7 @@ export function AdminShell({
   };
 
   return (
-    <Orders.Provider value={{ orders, refresh, replace, setStatus, offline }}>
+    <Orders.Provider value={{ orders, refresh, replace, remove, setStatus, offline }}>
       <div className="app">
         <a className="skip-link" href="#contenu">
           Aller au contenu

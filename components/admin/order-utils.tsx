@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, Clock3 } from "lucide-react";
+import { Check, ChevronRight, Clock3 } from "lucide-react";
 import type { Order, OrderStatus } from "@/lib/types";
 import { origins } from "@/lib/types";
 import { amountLabel, itemLabel } from "@/lib/requests";
@@ -60,17 +60,40 @@ export function OriginBadge({ order }: { order: Order }) {
 }
 
 /** Carte compacte d'une commande, avec action rapide. */
-export function OrderCard({ order, showDay = false }: { order: Order; showDay?: boolean }) {
+export function OrderCard({
+  order,
+  showDay = false,
+  selecting = false,
+  selected = false,
+  onToggle,
+}: {
+  order: Order;
+  showDay?: boolean;
+  /** Mode « Sélectionner » : un appui coche la carte au lieu de l'ouvrir. */
+  selecting?: boolean;
+  selected?: boolean;
+  onToggle?: () => void;
+}) {
   const { setStatus } = useOrders();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const action = nextAction[order.status];
   const urgent = isRequest(order);
   const title = order.pro?.company || order.name;
-  const quick = !!action && order.status !== "Prête";
+  const quick = !selecting && !!action && order.status !== "Prête";
   return (
-    <article className={`order-card ${urgent ? "urgent" : ""} ${late(order) ? "late" : ""} ${quick ? "has-action" : ""}`}>
-      <Link transitionTypes={PUSH} href={`/admin/commandes/${order.id}`} className="order-card-link">
+    <article className={`order-card ${urgent ? "urgent" : ""} ${late(order) ? "late" : ""} ${quick ? "has-action" : ""} ${selecting ? "selecting" : ""} ${selected ? "selected" : ""}`}>
+      {selecting ? (
+        <button
+          type="button"
+          className="order-card-link"
+          aria-pressed={selected}
+          aria-label={`Sélectionner la commande ${order.id} de ${title}`}
+          onClick={onToggle}
+        >
+          <span className={`select-mark ${selected ? "on" : ""}`} aria-hidden="true">
+            {selected && <Check size={16} strokeWidth={3} />}
+          </span>
         <div className="order-card-top">
           <span className="order-time">
             <Clock3 size={15} strokeWidth={2.2} />
@@ -101,7 +124,41 @@ export function OrderCard({ order, showDay = false }: { order: Order; showDay?: 
           </span>
           {!quick && <ChevronRight className="row-chevron" size={18} aria-hidden="true" />}
         </div>
-      </Link>
+        </button>
+      ) : (
+        <Link transitionTypes={PUSH} href={`/admin/commandes/${order.id}`} className="order-card-link">
+        <div className="order-card-top">
+          <span className="order-time">
+            <Clock3 size={15} strokeWidth={2.2} />
+            {showDay ? `${dayName(order.date)} · ` : ""}
+            {order.time ? formatTime(order.time) : "Heure à convenir"}
+            {late(order) && <span className="late-flag">En retard</span>}
+          </span>
+          <StatusPill status={order.status} />
+        </div>
+        <h3>
+          {title} <span className="order-id">#{order.id.replace(/^[A-Z]+-/, "")}</span>
+        </h3>
+        {order.pro && <p className="order-sub">{order.pro.contactName}</p>}
+        <div className="badges">
+          <OriginBadge order={order} />
+          {order.pro?.slotMode === "flexible" && <span className="pill gray">Créneau flexible</span>}
+        </div>
+        <ul className="order-lines">
+          {order.items.slice(0, 3).map((i, n) => (
+            <li key={n}>{itemLabel(i)}</li>
+          ))}
+          {order.items.length > 3 && <li className="more">+ {order.items.length - 3} autres</li>}
+        </ul>
+        {order.notes && <p className="order-note">« {order.notes} »</p>}
+        <div className="order-card-foot">
+          <span>
+            {order.items.length} article{order.items.length > 1 ? "s" : ""} · {amountLabel(order.total)}
+          </span>
+          {!quick && <ChevronRight className="row-chevron" size={18} aria-hidden="true" />}
+        </div>
+        </Link>
+      )}
       {quick && action && (
         <button
           type="button"

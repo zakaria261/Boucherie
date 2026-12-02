@@ -28,6 +28,8 @@ export default defineConfig({
       ADMIN_SETUP_TOKEN: "test-installation-token-only",
       // La suite se connecte bien plus souvent qu'un boucher : limite élevée en test.
       AUTH_GLOBAL_LIMIT: "1000",
+      // E-mails gardés dans une boîte d'envoi de test, jamais envoyés.
+      MAIL_OUTBOX: "1",
       APP_ORIGIN: `http://127.0.0.1:${port}`,
     },
   },

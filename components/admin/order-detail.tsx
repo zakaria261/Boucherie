@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Building2,
@@ -52,12 +53,13 @@ function details(item: OrderItem) {
   ].filter(Boolean) as string[];
 }
 
-export function OrderDetail({ initial, shopName }: { initial: Order; shopName: string }) {
-  const { orders, setStatus, replace, refresh } = useOrders();
+export function OrderDetail({ initial, shopName, owner = false }: { initial: Order; shopName: string; owner?: boolean }) {
+  const { orders, setStatus, replace, refresh, remove } = useOrders();
+  const router = useRouter();
   const order = orders.find((o) => o.id === initial.id) || initial;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [sheet, setSheet] = useState<"" | "status" | "cancel" | "pickup">(""),
+    [sheet, setSheet] = useState<"" | "status" | "cancel" | "pickup" | "delete">(""),
     [paid, setPaid] = useState(""),
     [line, setLine] = useState<number | null>(null),
     [note, setNote] = useState(""),
@@ -87,6 +89,20 @@ export function OrderDetail({ initial, shopName }: { initial: Order; shopName: s
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function destroy() {
+    setBusy(true);
+    setError("");
+    try {
+      await api("/api/admin/orders/supprimer", "POST", { ids: [order.id] });
+      haptic("success");
+      remove([order.id]);
+      router.replace("/admin/commandes");
+    } catch (e) {
+      setError((e as Error).message);
       setBusy(false);
     }
   }
@@ -393,6 +409,20 @@ export function OrderDetail({ initial, shopName }: { initial: Order; shopName: s
           </div>
           <div className="row">
             <span className="row-text">
+              <span className="row-label">E-mail au client</span>
+              <span className="row-detail">{order.email || "Pas d’adresse e-mail"}</span>
+            </span>
+            <span className="row-value">
+              {(() => {
+                const sent = Object.entries(order.emails || {}).filter(([, v]) => v === "sent").map(([k]) => (k === "reçue" ? "reçue" : k.toLowerCase()));
+                if (sent.length) return `envoyé (${sent.join(", ")})`;
+                const last = Object.values(order.emails || {}).pop();
+                return delivery[last || (order.email ? "not-configured" : "not-requested")];
+              })()}
+            </span>
+          </div>
+          <div className="row">
+            <span className="row-text">
               <span className="row-label">WhatsApp automatique au client</span>
             </span>
             <span className="row-value">
@@ -416,6 +446,11 @@ export function OrderDetail({ initial, shopName }: { initial: Order; shopName: s
           </div>
         )}
         {!allowed.length && <Empty title={order.status === "Retirée" ? "Commande terminée" : "Commande annulée"} />}
+        {owner && (
+          <button type="button" className="btn plain destructive-text delete-order" onClick={() => setSheet("delete")}>
+            Supprimer définitivement…
+          </button>
+        )}
         {error && !sheet && line === null && (
           <p className="inline-error" role="alert">
             {error}
@@ -454,13 +489,30 @@ export function OrderDetail({ initial, shopName }: { initial: Order; shopName: s
 
       <Sheet open={sheet === "cancel"} onClose={() => setSheet("")} title="Annuler la commande">
         <p className="sheet-text">
-          La commande {order.id} de {title} sera annulée. Les quantités réservées reviennent en stock. Pensez à prévenir
-          le client.
+          La commande {order.id} de {title} sera annulée. Les quantités réservées reviennent en stock.{" "}
+          {order.email ? "Le client est prévenu automatiquement par e-mail." : "Pensez à prévenir le client."}
         </p>
         {error && <p className="inline-error" role="alert">{error}</p>}
         <div className="sheet-buttons">
           <button type="button" className="btn destructive large" disabled={busy} onClick={() => void change("Annulée")}>
             Annuler la commande
+          </button>
+          <button type="button" className="btn tinted large" onClick={() => setSheet("")}>
+            Garder la commande
+          </button>
+        </div>
+      </Sheet>
+
+      <Sheet open={sheet === "delete"} onClose={() => setSheet("")} title="Supprimer la commande">
+        <p className="sheet-text">
+          La commande {order.id} de {title} disparaîtra de l’application, sans prévenir le client. À réserver aux
+          commandes de test ou en double : pour une vraie commande, préférez « Annuler ». La suppression est notée dans le
+          journal des actions.
+        </p>
+        {error && <p className="inline-error" role="alert">{error}</p>}
+        <div className="sheet-buttons">
+          <button type="button" className="btn destructive large" disabled={busy} onClick={() => void destroy()}>
+            {busy ? "Suppression…" : "Supprimer définitivement"}
           </button>
           <button type="button" className="btn tinted large" onClick={() => setSheet("")}>
             Garder la commande

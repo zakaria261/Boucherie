@@ -16,6 +16,12 @@ import { amountLabel, freeQuantity, itemLabel } from "@/lib/requests";
 import { publicOrder } from "@/lib/server/orders";
 import { ShoppingNote } from "@/components/site/shopping-note";
 
+/** « z•••@gmail.com » : l'adresse est reconnaissable sans être affichée en clair. */
+const maskEmail = (email: string) => {
+  const [user, domain] = email.split("@");
+  return `${user.slice(0, 1)}•••@${domain}`;
+};
+
 const reachedStatus = (order: Order, status: OrderStatus) =>
   order.status === status || order.history.some((h) => h.status === status);
 import { orderWhatsAppMessage, whatsappLink } from "@/lib/whatsapp";
@@ -125,6 +131,12 @@ export default async function Suivi({
             </p>
           </div>
         </div>
+      )}
+      {confirmed && order.email && (
+        <p className="confirm-mail">
+          Un e-mail de confirmation part à <strong>{maskEmail(order.email)}</strong> ; vous serez prévenu à chaque
+          étape (confirmée, en préparation, prête).
+        </p>
       )}
       <header className="page-head">
         <span className="eyebrow">
@@ -273,7 +285,12 @@ export default async function Suivi({
         </section>
       )}
 
-      <TrackingActions items={order.items} printable={!free} />
+      <TrackingActions
+        items={order.items}
+        printable={!free}
+        token={order.token}
+        cancellable={order.status === "Demande reçue" || order.status === "En attente de validation"}
+      />
       <p className="fine center">
         Gardez ce lien : il est personnel et permet de suivre votre commande.
         Retrouvez-le aussi dans <Link href="/mes-commandes">Mes commandes</Link>

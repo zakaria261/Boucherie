@@ -29,7 +29,7 @@ async function seed(request: APIRequestContext) {
         lastName: `Jour ${n + 1}`,
         // Un numéro propre à ce test : la limite d'envoi est par téléphone.
         phone: `06 50 40 30 2${n}`,
-        email: "",
+        email: "client@example.com",
         date: d.date,
         time: d.slots[0].time,
         notes: "",

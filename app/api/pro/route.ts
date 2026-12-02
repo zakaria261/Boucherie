@@ -3,6 +3,7 @@ import { createRequestOrder } from "@/lib/server/orders";
 import { createQuoteRequest } from "@/lib/server/quotes";
 import { one, saveOrder, transaction } from "@/lib/server/db";
 import { parseProRequest, upsertCompany } from "@/lib/server/requests";
+import { emailOrder } from "@/lib/server/mail";
 import { notifyOwnerNewOrder, notifyOwnerNewQuote } from "@/lib/server/push";
 
 export const runtime = "nodejs";
@@ -52,7 +53,13 @@ export async function POST(request: Request) {
       });
     });
     if (created) {
-      order.push = await notifyOwnerNewOrder(order).catch(() => "failed" as const);
+      // Équipe prévenue (notification) et client rassuré (e-mail), en parallèle.
+      const [push, received] = await Promise.all([
+        notifyOwnerNewOrder(order).catch(() => "failed" as const),
+        emailOrder(order, "reçue").catch(() => "failed" as const),
+      ]);
+      order.push = push;
+      order.emails = { ...order.emails, reçue: received };
       await saveOrder(order);
     }
     return Response.json({ id: order.id, token: order.token, type: "commande" }, { status: created ? 201 : 200 });

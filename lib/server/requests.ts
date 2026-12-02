@@ -42,7 +42,8 @@ function phone(value: unknown) {
   return text;
 }
 function email(value: unknown, required: boolean) {
-  const text = textField(value ?? "", "E-mail", 150, required ? 3 : 0);
+  const text = textField(value ?? "", "E-mail", 150, 0);
+  if (required && !text) throw new HttpError(400, "Indiquez votre adresse e-mail : nous y envoyons la confirmation et le suivi.");
   if (text && !validEmail(text)) throw new HttpError(400, "Vérifiez l’adresse e-mail.");
   return text;
 }
@@ -66,7 +67,8 @@ export function parseListeRequest(body: Record<string, unknown>): ListeRequest {
     firstName: textField(body.firstName, "Prénom", 60),
     lastName: textField(body.lastName, "Nom", 60),
     phone: phone(body.phone),
-    email: email(body.email, false),
+    // Obligatoire : confirmation et suivi de la commande envoyés par e-mail.
+    email: email(body.email, true),
     date: textField(body.date, "Date de récupération", 10),
     time: textField(body.time ?? "", "Heure de récupération", 5, 0),
     notes: textField(body.notes ?? "", "Instructions", 1500, 0),

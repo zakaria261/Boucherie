@@ -107,7 +107,7 @@ export function normalizeSettings(raw: Partial<Settings>): Settings {
     storyImage: raw.storyImage || "/images/artisan.jpg",
     pickup,
     legal: { ...defaultLegal, ...(raw.legal || {}) },
-    social: { instagram: "", facebook: "", tiktok: "", ...(raw.social || {}) },
+    social: { instagram: "", facebook: "", tiktok: "", snapchat: "", ...(raw.social || {}) },
     loyalty: { ...defaultLoyalty, ...(raw.loyalty || {}) },
     version: raw.version || 1,
   };

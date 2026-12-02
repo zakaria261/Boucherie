@@ -240,6 +240,7 @@ test("parcours client sur iPhone puis préparation dans l’application du bouch
   await expect(page).toHaveURL("/commande");
   await page.getByLabel("Nom complet").fill("Client du parcours");
   await page.getByLabel("Téléphone").fill("06 12 34 56 78");
+  await page.getByLabel("E-mail").fill("client@example.com");
   await page.getByLabel("Instructions pour votre boucher").fill("Couper en deux, merci");
   await page.locator(".slot-grid button:not([disabled])").first().click();
   // Aucun numéro WhatsApp n'est configuré : la commande passe quand même.

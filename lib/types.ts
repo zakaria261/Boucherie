@@ -336,6 +336,8 @@ export type Order = {
     status?: "sent" | "not-configured" | "not-requested" | "failed";
   };
   push?: "sent" | "not-configured" | "failed";
+  /** E-mails envoyés au client, par étape (« reçue », « Acceptée », « Prête »…). */
+  emails?: Partial<Record<string, "sent" | "not-configured" | "not-requested" | "failed">>;
 };
 
 /** Cycle d'un devis, distinct de celui des commandes. */
@@ -458,7 +460,7 @@ export type LoyaltyAccount = {
   lastPurchaseAt: string;
 };
 
-export type SocialLinks = { instagram: string; facebook: string; tiktok: string };
+export type SocialLinks = { instagram: string; facebook: string; tiktok: string; snapchat: string };
 
 export const postTypes = [
   "Actualité",

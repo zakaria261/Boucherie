@@ -10,12 +10,9 @@ export default function MesCommandes() {
   return (
     <div className="page narrow">
       <header className="page-head">
-        <span className="eyebrow">Sur cet appareil</span>
+        <span className="eyebrow">Mon espace</span>
         <h1>Mes commandes</h1>
-        <p>
-          Vos commandes récentes passées depuis ce téléphone ou cet ordinateur.
-          Aucun compte n’est nécessaire.
-        </p>
+        <p>Suivez vos commandes en cours et retrouvez votre historique, sur tous vos appareils.</p>
       </header>
       <MyOrders />
     </div>

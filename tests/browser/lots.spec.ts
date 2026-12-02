@@ -43,6 +43,7 @@ test("commande d’un lot : volet, prix serveur, réception dans l’application
   await dialog.getByLabel("Prénom").fill("Inès");
   await dialog.getByLabel("Nom", { exact: true }).fill("Morel");
   await dialog.getByLabel("Téléphone").fill("06 22 33 44 55");
+  await dialog.getByLabel("E-mail").fill("client@example.com");
   await dialog.locator(".day-picker button").first().click();
   await dialog.locator(".slot-grid button:not([disabled])").first().click();
   await dialog.getByRole("button", { name: /Envoyer ma commande/ }).click();
@@ -78,7 +79,7 @@ test("lot du week-end, lot inconnu, prix et origine non modifiables par le navig
     firstName: "Test",
     lastName: "Semaine",
     phone: "06 10 10 10 10",
-    email: "",
+    email: "client@example.com",
     date: week.date,
     time: week.slots[0].time,
     price: 1,

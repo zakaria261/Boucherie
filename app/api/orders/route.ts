@@ -3,6 +3,7 @@ import { fail, jsonBody, rateLimit, sameOrigin } from "@/lib/server/security";
 import { createOrder, parseOrderRequest } from "@/lib/server/orders";
 import { exec, one, saveOrder } from "@/lib/server/db";
 import { notifyNewOrder } from "@/lib/server/whatsapp";
+import { emailOrder } from "@/lib/server/mail";
 import { notifyOwnerNewOrder } from "@/lib/server/push";
 
 export const runtime = "nodejs";
@@ -41,14 +42,16 @@ export async function POST(request: Request) {
         token: order.token,
         repeated: true,
       });
-    const [whatsapp, push] = await Promise.all([
+    const [whatsapp, push, received] = await Promise.all([
       notifyNewOrder(order).catch(
         () => ({ owner: "failed", customer: "failed" }) as const,
       ),
       notifyOwnerNewOrder(order).catch(() => "failed" as const),
+      emailOrder(order, "reçue").catch(() => "failed" as const),
     ]);
     order.whatsappNotifications = whatsapp;
     order.push = push;
+    order.emails = { reçue: received };
     await saveOrder(order);
     refreshSite();
     return Response.json({ id: order.id, token: order.token }, { status: 201 });
