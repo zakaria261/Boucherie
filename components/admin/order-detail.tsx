@@ -29,6 +29,7 @@ import { api, haptic } from "./api";
 import { Empty, NavHeader, PUSH, Section, Sheet, StatusPill, useHud } from "./ui";
 import { useOrders } from "./shell";
 import { dayName, isRequest, nextAction, OriginBadge } from "./order-utils";
+import { PickupSheet } from "./order-actions";
 
 const delivery: Record<string, string> = {
   sent: "envoyé",
@@ -78,7 +79,6 @@ export function OrderDetail({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [sheet, setSheet] = useState<"" | "status" | "cancel" | "pickup" | "delete">(""),
-    [paid, setPaid] = useState(""),
     [line, setLine] = useState<number | null>(null),
     [note, setNote] = useState(""),
     [pending, setPending] = useState<Record<number, boolean>>({});
@@ -642,35 +642,14 @@ export function OrderDetail({
         </div>
       </Sheet>
 
-      <Sheet open={sheet === "pickup"} onClose={() => setSheet("")} title="Commande retirée">
-        <form
-          className="sheet-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const value = paid.trim() ? Math.round(Number(paid.replace(",", ".")) * 100) : undefined;
-            if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
-              setError("Montant invalide.");
-              return;
-            }
-            void change("Retirée", value);
-          }}
-        >
-          <label className="field">
-            <span>Montant encaissé (facultatif)</span>
-            <input
-              inputMode="decimal"
-              placeholder={euros(finalTotal ?? order.total) || "0,00"}
-              value={paid}
-              onChange={(e) => setPaid(e.target.value)}
-            />
-            <small>Sert de base à la fidélité : seuls les montants réellement payés comptent.</small>
-          </label>
-          {error && <p className="inline-error" role="alert">{error}</p>}
-          <button className="btn filled large" disabled={busy}>
-            Confirmer le retrait
-          </button>
-        </form>
-      </Sheet>
+      <PickupSheet
+        order={sheet === "pickup" ? order : null}
+        title="Commande retirée"
+        busy={busy}
+        error={error}
+        onClose={() => setSheet("")}
+        onConfirm={(paid) => void change("Retirée", paid)}
+      />
 
       {current && line !== null && (
         <LineSheet

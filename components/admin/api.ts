@@ -5,6 +5,8 @@ export async function api<T = Record<string, unknown>>(
   url: string,
   method = "GET",
   body?: unknown,
+  /** keepalive : la requête part même si l'app est fermée juste après. */
+  options: { keepalive?: boolean } = {},
 ): Promise<T> {
   let response: Response;
   try {
@@ -12,6 +14,7 @@ export async function api<T = Record<string, unknown>>(
       method,
       headers: { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive: options.keepalive,
     });
   } catch {
     throw new Error("Pas de connexion. Vérifiez le réseau puis réessayez.");

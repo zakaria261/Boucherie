@@ -199,10 +199,11 @@ test("B — liste de courses sans e-mail : saisie, modification, envoi, note, PD
   const app = await admin.newPage();
   await login(app, "/admin/commandes");
   await app.getByRole("tab", { name: /À valider/ }).click();
-  const card = app.locator(".order-card", { hasText: reference.replace("LC-", "#") });
-  await expect(card.getByText("Liste de courses")).toBeVisible();
+  const card = app.locator(".order-card", { has: app.locator(`a[aria-label*="${reference}"]`) });
   await card.locator(".order-card-link").click();
   await expect(app).toHaveURL(/\/admin\/commandes\/LC-/, { timeout: 30000 });
+  // L'origine de la commande est rappelée dans la fiche, plus sur la carte.
+  await expect(app.getByText("Liste de courses").first()).toBeVisible();
   await expect(app.locator(".prep-line", { hasText: "Brochettes de poulet" })).toContainText("8 pièces");
   await expect(app.locator(".prep-line", { hasText: "Rôti de veau" })).toContainText("Bien ficelé");
   await expect(app.getByRole("checkbox", { name: "Rôti de veau préparé" })).toBeDisabled();

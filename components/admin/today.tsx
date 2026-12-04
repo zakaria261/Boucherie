@@ -6,6 +6,7 @@ import { formatStock, longDate, parisNow, addDays } from "@/lib/shop";
 import { PUSH, NavHeader, Empty } from "./ui";
 import { useOrders } from "./shell";
 import { active, byPickup, isRequest, late, OrderCard } from "./order-utils";
+import { useOrderActions } from "./order-actions";
 
 export function Today({
   lowStock,
@@ -21,7 +22,9 @@ export function Today({
   /** Jours de fermeture exceptionnelle. */
   closed: string[];
 }) {
-  const { orders } = useOrders();
+  const { orders: saved } = useOrders();
+  const actions = useOrderActions();
+  const orders = actions.effective(saved);
   const today = parisNow().date;
   const live = orders.filter(active);
   const fresh = live.filter(isRequest).sort(byPickup);
@@ -105,7 +108,7 @@ export function Today({
           <section className="stack">
             <h2 className="section-title">Demandes à valider</h2>
             {fresh.map((o) => (
-              <OrderCard key={o.id} order={o} showDay />
+              <OrderCard key={o.id} order={o} onAct={actions.act} leaving={actions.leaving(o.id)} />
             ))}
           </section>
         )}
@@ -113,7 +116,9 @@ export function Today({
         <section className="stack">
           <h2 className="section-title">Retraits du jour</h2>
           {todays.length ? (
-            todays.map((o) => <OrderCard key={o.id} order={o} />)
+            todays.map((o) => (
+              <OrderCard key={o.id} order={o} onAct={actions.act} leaving={actions.leaving(o.id)} />
+            ))
           ) : (
             <Empty icon={<Sun size={34} />} title="Aucun retrait prévu aujourd’hui">
               {tomorrow.length
@@ -176,6 +181,7 @@ export function Today({
           </section>
         )}
       </div>
+      {actions.ui}
     </>
   );
 }

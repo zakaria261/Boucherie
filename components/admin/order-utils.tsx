@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { Check, ChevronRight, Clock3 } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Order, OrderItem, OrderStatus } from "@/lib/types";
 import { origins } from "@/lib/types";
-import { amountLabel, freeQuantity, itemLabel } from "@/lib/requests";
+import { amountLabel, freeQuantity, itemLabel, orderTotal } from "@/lib/requests";
 import {
   formatTime,
   longDate,
@@ -12,9 +11,8 @@ import {
   addDays,
   portionLabel,
 } from "@/lib/shop";
-import { PUSH, StatusPill } from "./ui";
-import { useOrders } from "./shell";
-import { haptic } from "./api";
+import { PUSH } from "./ui";
+import { customerName, type OrderIntent } from "./order-actions";
 
 export const nextAction: Partial<
   Record<OrderStatus, { label: string; status: OrderStatus }>
@@ -28,15 +26,6 @@ export const nextAction: Partial<
   "En préparation": { label: "Marquer comme prête", status: "Prête" },
   Prête: { label: "Marquer comme retirée", status: "Retirée" },
 };
-/** Bouton de la carte : ce qui se passe quand on appuie, en un mot. */
-export const shortAction: Partial<Record<OrderStatus, string>> = {
-  "Demande reçue": "Accepter",
-  "En attente de validation": "Accepter",
-  Acceptée: "Commencer",
-  "En préparation": "C’est prêt",
-  Prête: "Retirée",
-};
-
 /** Retrait dépassé (y compris une demande jamais validée pour un jour passé). */
 export function overdue(o: Order, now = parisNow()) {
   if (!active(o)) return false;
@@ -115,108 +104,128 @@ export function OriginBadge({ order }: { order: Order }) {
   return <span className="pill gray">{origins[order.origin]}</span>;
 }
 
-/** Carte d'une commande : l'heure, le client, ce qu'il faut préparer, et un seul bouton. */
+
+/** « Aujourd’hui », « Demain », « sam. 6 déc. » : le jour en un coup d'œil. */
+export function shortDay(date: string) {
+  const today = parisNow().date;
+  if (date === today) return "Aujourd’hui";
+  if (date === addDays(today, 1)) return "Demain";
+  if (date === addDays(today, -1)) return "Hier";
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" }).format(
+    new Date(`${date}T12:00:00`),
+  );
+}
+
+/** Bouton principal de la carte, selon l'étape. */
+const primary: Partial<Record<OrderStatus, { label: string; aria: string; intent: OrderIntent }>> = {
+  "Demande reçue": { label: "Accepter", aria: "Accepter la commande", intent: "advance" },
+  "En attente de validation": { label: "Accepter", aria: "Accepter la commande", intent: "advance" },
+  Acceptée: { label: "Commencer", aria: "Commencer la préparation", intent: "advance" },
+  "En préparation": { label: "Marquer prête", aria: "Marquer comme prête", intent: "advance" },
+  Prête: { label: "Remettre au client", aria: "Remettre au client", intent: "pickup" },
+};
+
+/** Un seul badge, et seulement s'il apprend quelque chose. */
+function stateBadge(o: Order) {
+  if (o.status === "Acceptée") return <span className="pill gray">À démarrer</span>;
+  if (o.status === "En préparation") return <span className="pill indigo">En cours</span>;
+  if (o.status === "Retirée") return <span className="pill gray">Retirée</span>;
+  if (o.status === "Annulée") return <span className="pill red">Annulée</span>;
+  return null;
+}
+
+/**
+ * Carte d'une commande, lue comme un bon d'atelier : l'heure, le client, ce
+ * qu'il faut préparer, et une seule action. Toute la carte ouvre la fiche.
+ */
 export function OrderCard({
   order,
-  showDay = false,
+  onAct,
+  leaving = false,
   selecting = false,
   selected = false,
   onToggle,
-  workspace = false,
-  onStatusChange,
 }: {
   order: Order;
-  showDay?: boolean;
+  /** Sans cette fonction (historique), la carte n'a pas de bouton. */
+  onAct?: (order: Order, intent: OrderIntent) => void;
+  /** L'action vient d'être lancée : la carte s'efface. */
+  leaving?: boolean;
   /** Mode « Sélectionner » : un appui coche la carte au lieu de l'ouvrir. */
   selecting?: boolean;
   selected?: boolean;
   onToggle?: () => void;
-  workspace?: boolean;
-  onStatusChange?: (order: Order) => void;
 }) {
-  const { setStatus } = useOrders();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const action = nextAction[order.status];
-  const urgent = isRequest(order);
+  const title = customerName(order);
   const behind = overdue(order);
-  const title = order.pro?.company || order.name;
-  // « Retirée » demande le montant encaissé : on passe par la fiche.
-  const quick = !selecting && !!action && order.status !== "Prête";
+  const action = onAct && !selecting ? primary[order.status] : undefined;
+  const prepared = order.items.filter((i) => i.prepared).length;
+  const total = orderTotal(order.items) ?? order.total ?? null;
+  const time = order.time ? formatTime(order.time) : "Heure libre";
+  const label = `${title}, ${time} ${shortDay(order.date).toLowerCase()}, commande ${order.id}`;
+  const shown = order.items.length > 4 ? order.items.slice(0, 3) : order.items;
+
   const body = (
     <>
       {selecting && (
-        <span
-          className={`select-mark ${selected ? "on" : ""}`}
-          aria-hidden="true"
-        >
+        <span className={`select-mark ${selected ? "on" : ""}`} aria-hidden="true">
           {selected && <Check size={16} strokeWidth={3} />}
         </span>
       )}
       <div className="order-card-top">
-        <span className="order-time">
-          <Clock3 size={16} strokeWidth={2.2} aria-hidden="true" />
-          {showDay || behind ? `${dayName(order.date)} · ` : ""}
-          {order.time ? formatTime(order.time) : "Heure à convenir"}
+        <span className="order-when">
+          <strong className="order-hour">{time}</strong>
+          <span className="order-day">{shortDay(order.date)}</span>
         </span>
-        <StatusPill status={order.status} />
+        {behind ? (
+          <span className="pill red">En retard {overdueLabel(order)}</span>
+        ) : (
+          stateBadge(order)
+        )}
       </div>
-      {behind && <p className="late-line">En retard {overdueLabel(order)}</p>}
-      <h3>
-        {title}{" "}
-        <span className="order-id">#{order.id.replace(/^[A-Z]+-/, "")}</span>
+      <h3 className="order-name">
+        {title}
+        {order.customerType === "pro" && <span className="pill pro">PRO</span>}
       </h3>
-      {order.pro && <p className="order-sub">{order.pro.contactName}</p>}
-      {(order.customerType === "pro" ||
-        order.origin !== "catalogue" ||
-        order.pro?.slotMode === "flexible") && (
-        <div className="badges">
-          <OriginBadge order={order} />
-          {order.pro?.slotMode === "flexible" && (
-            <span className="pill gray">Créneau flexible</span>
-          )}
-        </div>
-      )}
+      {order.pro && order.pro.contactName && <p className="order-sub">{order.pro.contactName}</p>}
       <ul className="order-lines">
-        {order.items.slice(0, 3).map((i, n) => {
-          const { qty, name } = lineParts(i);
+        {shown.map((item, n) => {
+          const { qty, name } = lineParts(item);
           return (
             <li key={n}>
-              <b>{qty}</b> {name}
+              <b>{qty}</b>
+              <span>{name}</span>
             </li>
           );
         })}
-        {order.items.length > 3 && (
+        {shown.length < order.items.length && (
           <li className="more">
-            + {order.items.length - 3} autre
-            {order.items.length - 3 > 1 ? "s" : ""} article
-            {order.items.length - 3 > 1 ? "s" : ""}
+            + {order.items.length - shown.length} autres articles
           </li>
         )}
       </ul>
       {order.notes && <p className="order-note">« {order.notes} »</p>}
-      {workspace && order.status === "En préparation" && (
-        <p className="order-prep-summary">
-          <Check size={16} aria-hidden="true" />
-          {order.items.filter((i) => i.prepared).length} / {order.items.length}{" "}
-          article{order.items.length > 1 ? "s" : ""} coché
-          {order.items.length > 1 ? "s" : ""} dans la fiche
+      {order.status === "En préparation" && (
+        <div className="order-progress">
+          <span className="order-progress-bar" aria-hidden="true">
+            <span style={{ width: `${(prepared / Math.max(1, order.items.length)) * 100}%` }} />
+          </span>
+          <span>
+            {prepared}/{order.items.length} prêt{order.items.length > 1 ? "s" : ""}
+          </span>
+        </div>
+      )}
+      {order.status === "Prête" && (
+        <p className="order-due">
+          À encaisser <strong>{total === null ? "après pesée" : amountLabel(total)}</strong>
         </p>
       )}
-      <div className="order-card-foot">
-        <span>
-          {order.items.length} article{order.items.length > 1 ? "s" : ""} ·{" "}
-          <strong>{amountLabel(order.total)}</strong>
-        </span>
-        {!quick && !selecting && (
-          <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
-        )}
-      </div>
     </>
   );
+
   return (
     <article
-      className={`order-card ${urgent ? "urgent" : ""} ${behind ? "late" : ""} ${quick ? "has-action" : ""} ${selecting ? "selecting" : ""} ${selected ? "selected" : ""}`}
+      className={`order-card ${behind ? "late" : ""} ${leaving ? "leaving" : ""} ${selecting ? "selecting" : ""} ${selected ? "selected" : ""}`}
     >
       {selecting ? (
         <button
@@ -233,62 +242,35 @@ export function OrderCard({
           transitionTypes={PUSH}
           href={`/admin/commandes/${order.id}`}
           className="order-card-link"
+          aria-label={`Ouvrir la commande de ${label}`}
         >
           {body}
         </Link>
       )}
-      {workspace && !selecting && (
+      {action && (
         <div className="order-card-actions">
-          <Link
-            transitionTypes={PUSH}
-            href={`/admin/commandes/${order.id}`}
-            className={
-              order.status === "Prête"
-                ? "btn filled order-pickup"
-                : "order-open"
-            }
+          {action.intent === "advance" && (order.status === "Demande reçue" || order.status === "En attente de validation") && (
+            <button
+              type="button"
+              className="btn order-refuse"
+              disabled={leaving}
+              aria-label={`Refuser la commande : ${title}`}
+              onClick={() => onAct!(order, "refuse")}
+            >
+              Refuser
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn filled order-primary"
+            disabled={leaving}
+            aria-label={`${action.aria} : ${title}`}
+            onClick={() => onAct!(order, action.intent)}
           >
-            {order.status === "Prête" ? "Remettre au client" : "Voir la fiche"}
-            {order.status !== "Prête" && (
-              <ChevronRight size={17} aria-hidden="true" />
-            )}
-          </Link>
-          {quick && action && renderQuickAction()}
+            {action.label}
+          </button>
         </div>
-      )}
-      {!workspace && quick && action && renderQuickAction()}
-      {error && (
-        <p className="inline-error" role="alert">
-          {error}
-        </p>
       )}
     </article>
   );
-
-  function renderQuickAction() {
-    if (!action) return null;
-    return (
-      <button
-        type="button"
-        className={`btn filled small order-quick ${urgent ? "accept" : ""}`}
-        disabled={busy}
-        aria-label={`${action.label} : ${title}`}
-        onClick={async () => {
-          setBusy(true);
-          setError("");
-          try {
-            const next = await setStatus(order, action.status);
-            haptic("success");
-            onStatusChange?.(next);
-          } catch (e) {
-            setError((e as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {busy ? "Enregistrement…" : shortAction[order.status]}
-      </button>
-    );
-  }
 }

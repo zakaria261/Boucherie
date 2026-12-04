@@ -71,6 +71,7 @@ test("barre d’onglets flottante, masquée au clavier, grand titre compacté au
   expect(await tabbar.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain("blur");
 
   // Le clavier s'ouvre : la barre d'onglets s'efface, puis revient.
+  await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   await page.getByLabel("Rechercher une commande").focus();
   await expect(page.locator("html")).toHaveClass(/kb-open/);
   await expect(tabbar).toHaveCSS("opacity", "0");
@@ -78,20 +79,21 @@ test("barre d’onglets flottante, masquée au clavier, grand titre compacté au
   await expect(page.locator("html")).not.toHaveClass(/kb-open/);
   await expect(tabbar).toHaveCSS("opacity", "1");
 
-  // Défilement : le grand titre s'efface, le titre compact apparaît.
+  // Carte de commande : l'action ne recouvre pas le texte.
+  const card = page.locator(".order-card:has(.order-primary)").first();
+  const quick = (await card.locator(".order-primary").boundingBox())!;
+  for (const line of await card.locator(".order-lines b, .order-name").all()) {
+    const b = (await line.boundingBox())!;
+    expect(b.y + b.height <= quick.y || b.y >= quick.y + quick.height, "texte sous le bouton").toBe(true);
+  }
+
+  // Défilement (écran à grand titre) : le grand titre s'efface, le titre compact apparaît.
+  await page.goto("/admin/plus");
   await page.evaluate(() => scrollTo(0, 300));
   await expect(page.locator(".nav-bar")).toHaveClass(/compact/);
   await expect(page.locator(".large-title")).toHaveCSS("opacity", "0");
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator(".nav-bar")).not.toHaveClass(/compact/);
-
-  // Carte de commande : l'action rapide ne recouvre pas le texte.
-  const card = page.locator(".order-card.has-action").first();
-  const quick = (await card.locator(".order-quick").boundingBox())!;
-  for (const line of await card.locator(".order-lines li, h3").all()) {
-    const b = (await line.boundingBox())!;
-    expect(b.y + b.height <= quick.y || b.y >= quick.y + quick.height, "texte sous le bouton").toBe(true);
-  }
   await ctx.close();
 });
 

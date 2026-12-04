@@ -141,7 +141,8 @@ test("ménage : le propriétaire sélectionne et supprime des commandes de test"
   const app = await ctx.newPage();
   await app.goto("/admin/commandes");
   await app.getByRole("tab", { name: /À valider/ }).click();
-  await app.getByRole("button", { name: "Sélectionner" }).click();
+  await app.getByRole("button", { name: /Plus d’options/ }).click();
+  await app.getByRole("button", { name: /Sélectionner des commandes/ }).click();
   await app.getByRole("button", { name: new RegExp(`Sélectionner la commande ${a.id}`) }).click();
   await app.getByRole("button", { name: new RegExp(`Sélectionner la commande ${b.id}`) }).click();
   await app.getByRole("button", { name: "Supprimer (2)" }).click();
