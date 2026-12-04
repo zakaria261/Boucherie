@@ -21,12 +21,11 @@ import {
 import { siteUrl } from "@/lib/site";
 import { all, exec, getOrders, getSettings, kvGet, one } from "./db";
 import { getCustomers } from "./customer-records";
-import { emailConfirmOffers, sendBatch, sendMail } from "./mail";
+import { emailConfirmOffers, sendBatch, sendMail, sender } from "./mail";
 import { HttpError, textField } from "./security";
 
-/** Expéditeur des campagnes (domaine vérifié dans Resend). */
-const campaignSender = () =>
-  process.env.CAMPAIGN_FROM || "Boucherie du Faubourg <offres@boucheriedufaubourg-amiens.com>";
+/** Expéditeur des campagnes : CAMPAIGN_FROM, sinon celui des e-mails de commande (déjà vérifié dans Resend). */
+const campaignSender = () => process.env.CAMPAIGN_FROM || sender();
 const BATCH = 100;
 
 /* ——— Liens signés ——— */
@@ -269,9 +268,17 @@ export async function sendTest(id: string, body: Record<string, unknown>, to: st
   if (errors.length) throw new HttpError(400, errors[0]);
   const settings = await getSettings();
   const { html, text } = await renderFor({ id: id || "test", ...content }, to, "");
-  const result = await sendMail({ to, subject: `[Test] ${content.subject}`, html, text, replyTo: settings.email });
-  if (result === "not-configured") throw new HttpError(503, "L’envoi d’e-mails n’est pas configuré (clé Resend).");
-  if (result !== "sent") throw new HttpError(502, "L’e-mail de test n’est pas parti. Réessayez dans un instant.");
+  let reason = "";
+  const result = await sendMail({
+    to,
+    subject: `[Test] ${content.subject}`,
+    html,
+    text,
+    replyTo: settings.email,
+    onError: (r) => (reason = r),
+  });
+  if (result === "not-configured") throw new HttpError(503, "L’envoi d’e-mails n’est pas configuré (clé RESEND_API_KEY absente dans Vercel).");
+  if (result !== "sent") throw new HttpError(502, `L’e-mail de test n’est pas parti. ${reason || "Réessayez dans un instant."}`);
 }
 
 export type Progress = { status: Campaign["status"]; total: number; sent: number; failed: number; remaining: number; pauseReason?: string };
@@ -360,7 +367,8 @@ export async function sendCampaign(id: string, body: Record<string, unknown> | n
     );
     const emails = ready.map((r) => r.email).sort();
     const key = `${id}-${createHash("sha256").update(emails.join(",")).digest("hex").slice(0, 24)}`;
-    const result = await sendBatch(messages, { from: campaignSender(), idempotencyKey: key });
+    let refused = "";
+    const result = await sendBatch(messages, { from: campaignSender(), idempotencyKey: key, onError: (r) => (refused = r) });
     const mark = async (list: { email: string }[], status: string) => {
       if (!list.length) return;
       await exec(
@@ -381,7 +389,7 @@ export async function sendCampaign(id: string, body: Record<string, unknown> | n
           ? "Limite d’envoi du fournisseur d’e-mails atteinte. Reprenez l’envoi plus tard : personne ne recevra l’e-mail deux fois."
           : result === "not-configured"
             ? "L’envoi d’e-mails n’est pas configuré (clé Resend manquante)."
-            : "Le fournisseur d’e-mails n’a pas répondu. Reprenez l’envoi dans un instant.";
+            : `${refused || "Le fournisseur d’e-mails n’a pas répondu."} Reprenez l’envoi une fois le problème réglé : personne ne recevra l’e-mail deux fois.`;
       campaign = { ...campaign, status: "pause", pauseReason: reason, updatedAt: new Date().toISOString() };
       await saveCampaign(campaign);
       return progressOf(campaign);

@@ -15,8 +15,31 @@ export type EmailDelivery = "sent" | "not-configured" | "not-requested" | "faile
 export type OrderEmailEvent = "reçue" | OrderStatus;
 
 const apiKey = () => process.env.RESEND_API_KEY || process.env.RESEND || "";
-const sender = () =>
+export const sender = () =>
   process.env.EMAIL_FROM || "Boucherie du Faubourg <commandes@boucheriedufaubourg-amiens.com>";
+
+/**
+ * Refus de Resend : le motif est écrit dans les journaux Vercel et traduit
+ * pour l'app (domaine non vérifié, compte en mode test, clé invalide…).
+ */
+async function refusal(response: Response, context: string) {
+  const raw = await response.text().catch(() => "");
+  let message = raw.slice(0, 300);
+  try {
+    message = String((JSON.parse(raw) as { message?: unknown }).message ?? message);
+  } catch {}
+  console.error(`[e-mail] Resend ${response.status} (${context}) : ${message}`);
+  return explainRefusal(response.status, message);
+}
+export function explainRefusal(status: number, message: string) {
+  if (/domain.*not verified|verify a domain/i.test(message))
+    return `Le domaine de l’adresse d’expédition n’est pas vérifié dans Resend (${message}).`;
+  if (/only send testing emails/i.test(message))
+    return "Resend est encore en mode test : il n’envoie qu’à l’adresse du compte Resend. Vérifiez votre domaine dans Resend.";
+  if (status === 401 || (status === 403 && /api key/i.test(message))) return "Clé Resend refusée : vérifiez RESEND_API_KEY dans Vercel.";
+  if (status === 429) return "Limite d’envoi Resend atteinte pour le moment.";
+  return `Resend a refusé l’envoi (${status}${message ? ` : ${message}` : ""}).`;
+}
 
 
 const escape = (text: string) =>
@@ -30,6 +53,8 @@ export async function sendMail(message: {
   text: string;
   replyTo?: string;
   idempotencyKey?: string;
+  /** Motif d'un refus, pour l'afficher (e-mail de test). */
+  onError?: (reason: string) => void;
 }): Promise<EmailDelivery> {
   if (!message.to) return "not-requested";
   // Tests automatisés uniquement (MAIL_OUTBOX=1) : l'e-mail est gardé en base
@@ -60,8 +85,12 @@ export async function sendMail(message: {
       }),
       signal: AbortSignal.timeout(8_000),
     });
-    return response.ok ? "sent" : "failed";
-  } catch {
+    if (response.ok) return "sent";
+    message.onError?.(await refusal(response, message.subject));
+    return "failed";
+  } catch (error) {
+    console.error(`[e-mail] Resend injoignable (${message.subject}) : ${(error as Error).message}`);
+    message.onError?.("Resend ne répond pas pour le moment.");
     return "failed";
   }
 }
@@ -81,7 +110,7 @@ export type BatchMessage = {
  */
 export async function sendBatch(
   messages: BatchMessage[],
-  options: { from: string; idempotencyKey: string },
+  options: { from: string; idempotencyKey: string; onError?: (reason: string) => void },
 ): Promise<"sent" | "limited" | "not-configured" | "failed"> {
   if (!messages.length) return "sent";
   if (process.env.MAIL_OUTBOX === "1") {
@@ -115,8 +144,13 @@ export async function sendBatch(
       signal: AbortSignal.timeout(20_000),
     });
     if (response.ok) return "sent";
-    return response.status === 429 ? "limited" : "failed";
-  } catch {
+    const reason = await refusal(response, "campagne");
+    if (response.status === 429) return "limited";
+    options.onError?.(reason);
+    return "failed";
+  } catch (error) {
+    console.error(`[e-mail] Resend injoignable (campagne) : ${(error as Error).message}`);
+    options.onError?.("Resend ne répond pas pour le moment.");
     return "failed";
   }
 }
