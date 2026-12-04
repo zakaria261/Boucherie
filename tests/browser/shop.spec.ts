@@ -260,7 +260,7 @@ test("parcours client sur iPhone puis préparation dans l’application du bouch
   const admin = await browser.newContext({ ...devices["iPhone 13"], baseURL: origin });
   const app = await admin.newPage();
   await login(app);
-  await expect(app.getByRole("heading", { name: "Aujourd’hui", exact: true })).toBeVisible();
+  await expect(app.getByRole("heading", { level: 1, name: /^(Bonjour|Bonsoir)$/ })).toBeVisible();
   await app.getByRole("navigation", { name: "Navigation de l’application" }).getByRole("link", { name: /Commandes/ }).click();
   await app.getByRole("tab", { name: /À valider/ }).click();
   await app.getByRole("link", { name: new RegExp(`Ouvrir la commande de Client du parcours.*${id}`) }).click();
@@ -491,4 +491,12 @@ test("déconnexion et changement de mot de passe invalident les sessions", async
   await expect(page).toHaveURL("/admin/connexion");
   await page.goto("/admin/commandes");
   await expect(page).toHaveURL(/\/admin\/connexion/);
+  // Remet le mot de passe d'origine : les fichiers de test suivants s'en servent.
+  const changed = { ...auth, password: "Nouveau-mot-de-passe-2026!" };
+  expect((await request.post("/api/auth/login", { headers, data: changed })).ok()).toBeTruthy();
+  const restore = await request.post("/api/auth/password", {
+    headers,
+    data: { current: changed.password, password: auth.password },
+  });
+  expect(restore.ok()).toBeTruthy();
 });
