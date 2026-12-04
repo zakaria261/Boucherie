@@ -93,6 +93,12 @@ const SCHEMA = [
   // Comptes de l'équipe : propriétaire ou collaborateur.
   "ALTER TABLE admins ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'owner'",
   "ALTER TABLE admins ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT ''",
+  // Mesure d'audience anonyme (lib/server/analytics.ts) : une ligne par
+  // visiteur et par jour, identifiant renouvelé chaque jour, aucune IP stockée.
+  "CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, visitor TEXT NOT NULL, first_at BIGINT NOT NULL, last_at BIGINT NOT NULL, pages INTEGER NOT NULL, source TEXT NOT NULL, landing TEXT NOT NULL, cart_items INTEGER NOT NULL DEFAULT 0, cart_value INTEGER NOT NULL DEFAULT 0, ordered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, visitor))",
+  "CREATE INDEX IF NOT EXISTS visits_last_at ON visits (last_at)",
+  "CREATE TABLE IF NOT EXISTS site_events (id BIGSERIAL PRIMARY KEY, at BIGINT NOT NULL, day TEXT NOT NULL, visitor TEXT NOT NULL, type TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS site_events_day ON site_events (day, visitor)",
 ];
 
 // BIGINT et COUNT(*) en nombres JavaScript (valeurs bien inférieures à 2^53).

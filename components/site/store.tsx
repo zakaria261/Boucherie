@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SiteMeasure } from "./measure";
 import {
   createContext,
   useCallback,
@@ -401,6 +402,7 @@ export function StoreShell({
       </header>
       <main id="main">{children}</main>
       <Footer settings={settings} />
+      <SiteMeasure ready={ready} items={count} value={total} />
 
       {count > 0 && !hideBar && !open && (
         <button className="cart-bar" onClick={() => setOpen(true)}>

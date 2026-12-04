@@ -24,6 +24,7 @@ import {
   Users,
 } from "lucide-react";
 import type { Order, PickupSettings, Product } from "@/lib/types";
+import { potential, type SiteSummary } from "@/lib/analytics";
 import { addDays, formatStock, formatTime, formatWeight, longDate, money, parisNow } from "@/lib/shop";
 import { dayStats, focus, greeting, pickList, rush, trend, isRequest, type Focus, type PickLine } from "@/lib/today";
 import { openStatus } from "@/components/site/hours";
@@ -32,6 +33,7 @@ import { haptic } from "./api";
 import { useOrders } from "./shell";
 import { lineParts, shortDay } from "./order-utils";
 import { customerName, useOrderActions, type OrderIntent } from "./order-actions";
+import { Delta, LiveDot, percent, useLive } from "./stats";
 
 /** Rafraîchit l'écran toutes les 30 secondes : comptes à rebours, rush, état de la boutique. */
 function useClock(ms = 30000) {
@@ -56,12 +58,15 @@ export function Today({
   pushReady,
   quotesPending,
   pickup,
+  site,
 }: {
   lowStock: Product[];
   checklist: { label: string; href: string }[];
   pushReady: boolean;
   quotesPending: number;
   pickup: PickupSettings;
+  /** Résumé du site et de la boutique (propriétaire uniquement). */
+  site: SiteSummary | null;
 }) {
   const { orders: saved } = useOrders();
   const actions = useOrderActions();
@@ -76,6 +81,7 @@ export function Today({
   );
   const shop = openStatus(pickup);
   const peak = rush(orders, now);
+  const amounts = useAmounts();
 
   return (
     <>
@@ -104,8 +110,9 @@ export function Today({
       <div className="content today-content">
         <NowCard focus={focus(orders, now)} orders={orders} today={today} actions={actions} />
         {requests.length > 0 && <Requests requests={requests} actions={actions} />}
-        <Bento orders={orders} today={today} />
+        <Bento orders={orders} today={today} amounts={amounts} />
         <PickList orders={orders} today={today} />
+        {site && <SiteCard initial={site} orders={orders} amounts={amounts} />}
         <QuickActions lowStock={lowStock.length} quotes={quotesPending} />
         <Fixes conflicts={closedConflicts} lowStock={lowStock} checklist={checklist} pushReady={pushReady} />
       </div>
@@ -267,11 +274,8 @@ function Requests({ requests, actions }: { requests: Order[]; actions: Actions }
 /* ——— Chiffres du jour ——— */
 const AMOUNTS_KEY = "faubourg-montants-visibles";
 
-function Bento({ orders, today }: { orders: Order[]; today: string }) {
-  const stats = dayStats(orders, today);
-  const change = trend(orders, today);
-  const ready = orders.filter((o) => o.status === "Prête").length;
-  // Montants masqués par défaut (discrétion au comptoir), choix gardé sur l'appareil.
+/** Montants masqués par défaut (discrétion au comptoir), choix gardé sur l'appareil. */
+function useAmounts() {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     try {
@@ -287,6 +291,15 @@ function Bento({ orders, today }: { orders: Order[]; today: string }) {
       return !v;
     });
   };
+  return { visible, toggle };
+}
+type Amounts = ReturnType<typeof useAmounts>;
+
+function Bento({ orders, today, amounts }: { orders: Order[]; today: string; amounts: Amounts }) {
+  const stats = dayStats(orders, today);
+  const change = trend(orders, today);
+  const ready = orders.filter((o) => o.status === "Prête").length;
+  const { visible, toggle } = amounts;
   const pct = (n: number) => (stats.total ? `${(n / stats.total) * 100}%` : "0%");
   const lastWeek = new Intl.DateTimeFormat("fr-FR", { weekday: "long" }).format(new Date(`${addDays(today, -7)}T12:00:00`));
 
@@ -359,6 +372,57 @@ function Bento({ orders, today }: { orders: Order[]; today: string }) {
         </span>
       </Link>
     </div>
+  );
+}
+
+/* ——— Site & boutique ——— */
+/** Le direct et la semaine en quatre chiffres ; le détail est dans Statistiques. */
+function SiteCard({ initial, orders, amounts }: { initial: SiteSummary; orders: Order[]; amounts: Amounts }) {
+  const [week, setWeek] = useState(initial);
+  const live = useLive(initial, setWeek);
+  // Le CA potentiel suit les commandes de l'écran (acceptations, annulations en direct).
+  const pot = potential(orders);
+  return (
+    <Link transitionTypes={PUSH} href="/admin/statistiques" className="site-card" aria-label="Statistiques : site et boutique">
+      <span className="site-card-head">
+        <span className="site-card-title">Site &amp; boutique</span>
+        <span className="site-card-more">
+          Voir tout <ChevronRight size={16} aria-hidden="true" />
+        </span>
+      </span>
+      <span className="site-card-grid">
+        <span className="site-cell">
+          <span className="site-cell-label">En ligne</span>
+          <span className="site-cell-value">
+            <LiveDot on={live.online > 0} />
+            {live.online}
+          </span>
+          <span className="site-cell-sub">{live.online > 1 ? "personnes sur le site" : "personne sur le site"}</span>
+        </span>
+        <span className="site-cell">
+          <span className="site-cell-label">CA potentiel</span>
+          <span className="site-cell-value">{amounts.visible ? money(pot.total) : "••• €"}</span>
+          <span className="site-cell-sub">{pot.unpriced ? `+ ${pot.unpriced} à peser` : "à encaisser"}</span>
+        </span>
+        <span className="site-cell">
+          <span className="site-cell-label">Commandes · 7 j</span>
+          <span className="site-cell-value">
+            {week.orders.value}
+            <Delta change={week.orders.change} />
+          </span>
+          <span className="site-cell-sub">vs 7 jours d’avant</span>
+        </span>
+        <span className="site-cell">
+          <span className="site-cell-label">Conversion · 7 j</span>
+          <span className="site-cell-value">
+            {week.conversion.value === null ? "—" : percent(week.conversion.value)}
+          </span>
+          <span className="site-cell-sub">
+            {week.measuredSince ? `${week.visitors.value} visiteur${week.visitors.value > 1 ? "s" : ""}` : "mesure en cours"}
+          </span>
+        </span>
+      </span>
+    </Link>
   );
 }
 

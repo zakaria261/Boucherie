@@ -4,27 +4,30 @@ import { getProducts, getQuotes, getSettings } from "@/lib/server/db";
 import { quoteStatus } from "@/lib/server/quotes";
 import { subscriptionCount } from "@/lib/server/push";
 import { launchChecklist } from "@/lib/server/launch";
+import { getSiteSummary } from "@/lib/server/analytics";
 import { Today, TodaySkeleton } from "@/components/admin/today";
 
 export const metadata = { title: "Aujourd’hui" };
 
 export default async function TodayPage() {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
   // L'écran s'affiche tout de suite (squelette), les données arrivent ensuite.
   return (
     <Suspense fallback={<TodaySkeleton />}>
-      <TodayData />
+      <TodayData owner={admin.role === "owner"} />
     </Suspense>
   );
 }
 
-async function TodayData() {
-  const [products, checklist, subscribers, quotes, settings] = await Promise.all([
+async function TodayData({ owner }: { owner: boolean }) {
+  const [products, checklist, subscribers, quotes, settings, site] = await Promise.all([
     getProducts(true),
     launchChecklist(),
     subscriptionCount(),
     getQuotes(),
     getSettings(),
+    // Chiffres du site et de la boutique : réservés au propriétaire.
+    owner ? getSiteSummary() : null,
   ]);
   const lowStock = products.filter(
     (p) =>
@@ -41,6 +44,7 @@ async function TodayData() {
       pushReady={subscribers > 0}
       quotesPending={quotes.filter((q) => ["Demande reçue", "En étude", "Accepté"].includes(quoteStatus(q))).length}
       pickup={settings.pickup}
+      site={site}
     />
   );
 }

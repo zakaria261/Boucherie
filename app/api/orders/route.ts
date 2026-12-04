@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { markOrdered } from "@/lib/server/analytics";
 import { refreshSite } from "@/lib/server/refresh";
 import { fail, jsonBody, rateLimit, sameOrigin } from "@/lib/server/security";
 import { createOrder, parseOrderRequest } from "@/lib/server/orders";
@@ -54,6 +56,8 @@ export async function POST(request: Request) {
     order.emails = { reçue: received };
     await saveOrder(order);
     refreshSite();
+    // Mesure d'audience : cette visite a abouti (son panier n'est pas abandonné).
+    after(() => markOrdered(request));
     return Response.json({ id: order.id, token: order.token }, { status: 201 });
   } catch (error) {
     return fail(error);

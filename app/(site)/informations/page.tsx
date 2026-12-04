@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSettings } from "@/lib/server/db";
+import { MeasureChoice } from "@/components/site/measure";
 
 export const metadata: Metadata = {
   title: "Commandes et confidentialité",
@@ -60,9 +61,23 @@ export default async function Informations() {
       <p>
         Pour exercer vos droits d’accès, de rectification ou de suppression,
         écrivez à <a href={`mailto:${s.email}`}>{s.email}</a>. Le site n’utilise
-        ni mesure d’audience ni publicité. Un cookie technique sert uniquement à
-        la connexion de l’espace boucher.
+        aucune publicité. Un cookie technique sert uniquement à la connexion de
+        l’espace boucher.
       </p>
+      <h2>Mesure d’audience</h2>
+      <p>
+        Pour savoir comment le site est utilisé, la boucherie compte ses visites
+        de façon anonyme, sans cookie ni service extérieur : pages consultées,
+        provenance (moteur de recherche, réseau social…), clics sur les boutons
+        de contact (appel, itinéraire, WhatsApp) et contenu du panier, en nombre
+        d’articles et en montant. Votre adresse IP n’est jamais enregistrée :
+        elle sert seulement à calculer un identifiant anonyme, renouvelé chaque
+        jour, qui ne permet pas de vous reconnaître d’un jour à l’autre. Ces
+        statistiques servent uniquement à la boucherie et sont effacées au bout
+        de 25 mois. Le réglage « Ne pas me pister » de votre navigateur est
+        respecté.
+      </p>
+      <MeasureChoice />
       <h2>Photographies</h2>
       <p>
         Les photographies des produits sont indicatives. Le logo et les photos

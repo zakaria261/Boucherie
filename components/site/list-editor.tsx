@@ -84,10 +84,16 @@ export function ListEditor({
     next.splice(index + delta, 0, item);
     onChange(next);
   };
-  const focusRow = (index: number) =>
-    requestAnimationFrame(() =>
-      list.current?.querySelectorAll<HTMLInputElement>(".list-name")[index]?.focus({ preventScroll: false }),
-    );
+  // Place le curseur sur la ligne voulue, sauf si l'utilisateur a déjà
+  // commencé à écrire ailleurs entre-temps (on ne lui vole jamais la saisie).
+  const focusRow = (index: number) => {
+    const from = document.activeElement;
+    requestAnimationFrame(() => {
+      const now = document.activeElement;
+      if (now !== from && now !== document.body) return;
+      list.current?.querySelectorAll<HTMLInputElement>(".list-name")[index]?.focus({ preventScroll: false });
+    });
+  };
 
   return (
     <div className="notebook">

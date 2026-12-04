@@ -6179,3 +6179,13 @@ html[data-theme="dark"] .review-cta {
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 3px;
 }
+
+/* Mesure d'audience : choix du visiteur (page Informations). */
+.measure-choice {
+  padding: 14px 16px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+  border-radius: 12px;
+}
+.measure-choice .link-button {
+  min-height: 44px;
+}

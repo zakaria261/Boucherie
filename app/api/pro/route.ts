@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { markOrdered } from "@/lib/server/analytics";
 import { fail, HttpError, jsonBody, rateLimit, sameOrigin } from "@/lib/server/security";
 import { createRequestOrder } from "@/lib/server/orders";
 import { createQuoteRequest } from "@/lib/server/quotes";
@@ -30,6 +32,7 @@ export async function POST(request: Request) {
         return createQuoteRequest({ ...draft, companyId: company.id });
       });
       if (created) await notifyOwnerNewQuote(quote).catch(() => "failed");
+      if (created) after(() => markOrdered(request));
       return Response.json({ id: quote.id, token: quote.token, type: "devis" }, { status: created ? 201 : 200 });
     }
 
@@ -62,6 +65,8 @@ export async function POST(request: Request) {
       order.emails = { ...order.emails, reçue: received };
       await saveOrder(order);
     }
+    // Mesure d'audience : cette visite a abouti (son panier n'est pas abandonné).
+    if (created) after(() => markOrdered(request));
     return Response.json({ id: order.id, token: order.token, type: "commande" }, { status: created ? 201 : 200 });
   } catch (error) {
     return fail(error);

@@ -10,6 +10,7 @@ import {
   Users,
   Bell,
   CalendarClock,
+  ChartNoAxesColumn,
   CircleHelp,
   Download,
   ExternalLink,
@@ -48,6 +49,9 @@ export function MoreScreen({
       <NavHeader title="Plus" />
       <div className="content">
         <Section title="Commerce">
+          {owner && (
+            <Row href="/admin/statistiques" icon={<span className="row-icon tone-green"><ChartNoAxesColumn size={17} /></span>} label="Statistiques" detail="Ventes, visites du site, contacts" />
+          )}
           <Row href="/admin/devis" icon={<span className="row-icon tone-blue"><FileText size={17} /></span>} label="Devis" value={quotes ? <span className="pill orange">{quotes}</span> : undefined} />
           <Row href="/admin/fiches-clients" icon={<span className="row-icon tone-blue"><UserRound size={17} /></span>} label="Clients" detail="Fiches, historique, fidélité" value={customers ? String(customers) : undefined} />
           <Row href="/admin/clients" icon={<span className="row-icon tone-indigo"><Building2 size={17} /></span>} label="Clients professionnels" value={toVerify ? <span className="pill orange">{toVerify}</span> : undefined} />
