@@ -198,7 +198,7 @@ test("B — liste de courses sans e-mail : saisie, modification, envoi, note, PD
   const admin = await browser.newContext({ ...devices["iPhone 13"], baseURL: origin });
   const app = await admin.newPage();
   await login(app, "/admin/commandes");
-  await app.getByRole("tab", { name: /Demandes/ }).click();
+  await app.getByRole("tab", { name: /À valider/ }).click();
   const card = app.locator(".order-card", { hasText: reference.replace("LC-", "#") });
   await expect(card.getByText("Liste de courses")).toBeVisible();
   await card.locator(".order-card-link").click();

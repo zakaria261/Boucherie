@@ -22,6 +22,7 @@ export function NavHeader({
   eyebrow,
   subtitle,
   back,
+  leading,
   actions,
   large = true,
 }: {
@@ -29,6 +30,8 @@ export function NavHeader({
   eyebrow?: string;
   subtitle?: ReactNode;
   back?: { href: string; label: string };
+  /** Bouton à gauche des écrans principaux (ex. « Sélectionner »), comme sur iOS. */
+  leading?: ReactNode;
   actions?: ReactNode;
   large?: boolean;
 }) {
@@ -76,6 +79,7 @@ export function NavHeader({
     <>
       <header className={`nav-bar ${compact ? "compact" : ""}`}>
         <div className="nav-bar-side">
+          {!back && leading}
           {back && (
             <Link href={back.href} className="nav-back" transitionTypes={POP}>
               <ChevronLeft size={26} strokeWidth={2.2} aria-hidden="true" />
@@ -524,13 +528,13 @@ export function StatusPill({ status }: { status: OrderStatus }) {
 }
 
 /** Message de confirmation discret façon iOS (HUD). */
-export function useHud() {
+export function useHud(duration = 1600) {
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(""), 1600);
+    const timer = setTimeout(() => setMessage(""), duration);
     return () => clearTimeout(timer);
-  }, [message]);
+  }, [message, duration]);
   const hud = (
     <div className={`hud ${message ? "visible" : ""}`} role="status" aria-live="polite">
       {message && <Check size={30} strokeWidth={2.5} />}
@@ -559,16 +563,17 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
 /** Sauvegarde l'état d'un écran (filtre, recherche) pour le retrouver au retour. */
 export function useScreenState<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(initial);
-  const loaded = useRef(false);
+  const loaded = useRef<string | null>(null);
   useEffect(() => {
+    if (loaded.current === key) return;
     try {
       const saved = sessionStorage.getItem(`fp:${key}`);
       if (saved) setValue(JSON.parse(saved));
     } catch {}
-    loaded.current = true;
+    loaded.current = key;
   }, [key]);
   useEffect(() => {
-    if (!loaded.current) return;
+    if (loaded.current !== key) return;
     try {
       sessionStorage.setItem(`fp:${key}`, JSON.stringify(value));
     } catch {}

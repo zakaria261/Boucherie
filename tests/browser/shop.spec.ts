@@ -262,7 +262,7 @@ test("parcours client sur iPhone puis préparation dans l’application du bouch
   await login(app);
   await expect(app.getByRole("heading", { name: "Aujourd’hui", exact: true })).toBeVisible();
   await app.getByRole("navigation", { name: "Navigation de l’application" }).getByRole("link", { name: /Commandes/ }).click();
-  await app.getByRole("tab", { name: /Demandes/ }).click();
+  await app.getByRole("tab", { name: /À valider/ }).click();
   await app.getByRole("link", { name: new RegExp(`Client du parcours #${id.replace("FB-", "")}`) }).click();
   await expect(app.getByText("Couper en deux, merci")).toBeVisible();
   await expect(app.locator(".prep-qty-text")).toHaveText("2 × 1 kg");

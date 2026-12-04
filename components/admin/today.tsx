@@ -52,7 +52,7 @@ export function Today({
             <strong>{ready.length}</strong>
             <span>Prêtes</span>
           </Link>
-          <Link href="/admin/commandes?vue=toutes" className="stat">
+          <Link href={`/admin/commandes?vue=a-preparer&jour=${parisNow().date}`} className="stat">
             <strong>{todays.length}</strong>
             <span>Retraits aujourd’hui</span>
           </Link>
@@ -67,7 +67,7 @@ export function Today({
               </Link>
             )}
             {overdue.length > 0 && (
-              <Link href="/admin/commandes?vue=toutes&retard=1" className="stat danger">
+              <Link href="/admin/commandes?vue=a-preparer&retard=1" className="stat danger">
                 <strong>{overdue.length}</strong>
                 <span>Retraits en retard</span>
               </Link>

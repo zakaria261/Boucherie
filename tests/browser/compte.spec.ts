@@ -140,7 +140,7 @@ test("ménage : le propriétaire sélectionne et supprime des commandes de test"
   const ctx = await browser.newContext({ ...devices["iPhone 15"], baseURL: origin, storageState: await request.storageState() });
   const app = await ctx.newPage();
   await app.goto("/admin/commandes");
-  await app.getByRole("tab", { name: /Demandes/ }).click();
+  await app.getByRole("tab", { name: /À valider/ }).click();
   await app.getByRole("button", { name: "Sélectionner" }).click();
   await app.getByRole("button", { name: new RegExp(`Sélectionner la commande ${a.id}`) }).click();
   await app.getByRole("button", { name: new RegExp(`Sélectionner la commande ${b.id}`) }).click();
