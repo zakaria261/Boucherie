@@ -15,6 +15,7 @@ import {
 } from "./customer-records";
 import { balance, loyaltyKey } from "./loyalty";
 import { HttpError, textField } from "./security";
+import { getConsent } from "./marketing";
 
 /** Comptes fidélité d'un client (un par téléphone utilisé). */
 function accountsOf(customer: Customer, accounts: LoyaltyAccount[], orderPhones: string[]) {
@@ -55,8 +56,16 @@ export async function customerFile(id: string) {
   const [orders, accounts, { loyalty }] = await Promise.all([getOrders(), getLoyaltyAccounts(), getSettings()]);
   const mine = ordersOf(customer, orders).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const linked = accountsOf(customer, accounts, mine.map((o) => o.phone));
+  const consent = await getConsent(customer.email);
   return {
     customer,
+    /** Offres par e-mail : choix du client (un pro peut être démarché sauf refus). */
+    offers: {
+      status: consent?.status ?? null,
+      at: consent?.at ?? null,
+      source: consent?.source ?? null,
+      pro: mine.some((o) => o.customerType === "pro" || Boolean(o.companyId)),
+    },
     stats: customerStats(mine),
     orders: mine.map((o) => ({
       id: o.id,

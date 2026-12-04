@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { OffersChoice } from "./offers";
 import { CalendarClock, Minus, Plus, Send, Users, Wallet, X } from "lucide-react";
 import { BUDGET_RANGE, estimateLabel, MAX_PEOPLE, type Plateau } from "@/lib/plateaux";
 import type { Marinade } from "@/lib/offers";
@@ -54,6 +55,7 @@ function PlateauOrder({ plateau, marinades, onClose }: { plateau: Plateau; marin
   const { settings } = useShop();
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<"people" | "budget">("people");
+  const [noOffers, setNoOffers] = useState(false);
   const [people, setPeople] = useState(6);
   const [budget, setBudget] = useState("");
   const [option, setOption] = useState(plateau.options[0] || "");
@@ -122,6 +124,7 @@ function PlateauOrder({ plateau, marinades, onClose }: { plateau: Plateau; marin
           marinade: marinated ? marinade : "",
           ...form,
           ...pickup,
+          offers: !noOffers,
         }),
       });
       const result = await response.json().catch(() => ({}));
@@ -231,6 +234,7 @@ function PlateauOrder({ plateau, marinades, onClose }: { plateau: Plateau; marin
         <Field id="plateau-email" label="E-mail" hint="Confirmation, suivi de la commande et votre espace client : historique et fidélité." error={errors.email}>
           <input type="email" inputMode="email" autoComplete="email" maxLength={150} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </Field>
+        <OffersChoice email={form.email} refused={noOffers} onChange={setNoOffers} />
 
         <PickupPicker
           date={pickup.date}

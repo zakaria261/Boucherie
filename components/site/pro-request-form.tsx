@@ -1,6 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { OffersChoice } from "./offers";
 import { ArrowRight, Building2, Pencil, Send } from "lucide-react";
 import { parseFreeItems, validEmail, validPhone, validSiret, validVat, weightLabel } from "@/lib/requests";
 import { formatTime, longDate } from "@/lib/shop";
@@ -85,6 +86,7 @@ function ProForm() {
   const [kind, setKind] = useState<Kind>(params.get("type") === "commande" ? "commande" : "devis");
   const [d, setD] = useState<Draft>(empty);
   const [step, setStep] = useState<"saisie" | "recap">("saisie");
+  const [noOffers, setNoOffers] = useState(false);
   const steps = useStepHistory(step, setStep);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [itemErrors, setItemErrors] = useState<Record<number, string>>({});
@@ -166,6 +168,7 @@ function ProForm() {
           ...d,
           activity: d.activity,
           covers: d.covers || null,
+          offers: !noOffers,
           items: serializeItems(filled, true),
         }),
       });
@@ -361,6 +364,7 @@ function ProForm() {
               {field("phone", "Téléphone", { type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 25 })}
               {field("email", "E-mail professionnel", { type: "email", inputMode: "email", autoComplete: "email", maxLength: 150 })}
             </div>
+            <OffersChoice email={d.email} refused={noOffers} onChange={setNoOffers} />
             <details className="more-fields">
               <summary>Informations de facturation (facultatives)</summary>
               {field("billingAddress", "Adresse de facturation", { autoComplete: "street-address", maxLength: 300 })}

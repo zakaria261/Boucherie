@@ -1,5 +1,5 @@
 import { fail, HttpError, jsonBody, sameOrigin } from "@/lib/server/security";
-import { accountView, currentCustomer, requestCode, signIn, signOut, updateProfile } from "@/lib/server/customers";
+import { accountView, currentCustomer, requestCode, setOffers, signIn, signOut, updateProfile } from "@/lib/server/customers";
 
 export const runtime = "nodejs";
 const noStore = { "Cache-Control": "private, no-store" };
@@ -19,6 +19,7 @@ export async function GET() {
  * { action: "code", email } → envoie un code par e-mail ;
  * { action: "connexion", email, code } → ouvre la session ;
  * { action: "profil", firstName, lastName, phone } → met à jour « Mes informations » ;
+ * { action: "offres", accept } → offres par e-mail (oui / non) ;
  * { action: "deconnexion" } → ferme la session.
  */
 export async function POST(request: Request) {
@@ -31,6 +32,12 @@ export async function POST(request: Request) {
       const email = await currentCustomer();
       if (!email) throw new HttpError(401, "Connectez-vous pour modifier vos informations.");
       await updateProfile(email, body);
+      return Response.json(await accountView(email), { headers: noStore });
+    }
+    if (body.action === "offres") {
+      const email = await currentCustomer();
+      if (!email) throw new HttpError(401, "Connectez-vous pour gérer vos préférences.");
+      await setOffers(email, body.accept === true);
       return Response.json(await accountView(email), { headers: noStore });
     }
     if (body.action === "deconnexion") {

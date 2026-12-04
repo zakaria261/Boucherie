@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { OffersChoice } from "./offers";
 import { ArrowRight, Check, NotebookPen, ShoppingBag, Store } from "lucide-react";
 import { CartLines, effectivePrice, useShop } from "./store";
 import { cartKey, formatTime, longDate, money, parisNow, addDays } from "@/lib/shop";
@@ -34,6 +35,7 @@ export function Checkout({ customerWhatsapp }: { customerWhatsapp: boolean }) {
     [client, setClient] = useState({ name: "", phone: "", email: "" }),
     [remember, setRemember] = useState(true),
     [optIn, setOptIn] = useState(false),
+    [noOffers, setNoOffers] = useState(false),
     [notes, setNotes] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -136,6 +138,7 @@ export function Checkout({ customerWhatsapp }: { customerWhatsapp: boolean }) {
           requestKey: requestKey(),
           ...client,
           whatsappOptIn: optIn,
+          offers: !noOffers,
           date,
           time,
           notes,
@@ -251,6 +254,7 @@ export function Checkout({ customerWhatsapp }: { customerWhatsapp: boolean }) {
               />
               <small>Confirmation, suivi (en préparation, prête…) et votre espace client : historique et fidélité.</small>
             </label>
+            <OffersChoice email={client.email} refused={noOffers} onChange={setNoOffers} />
             <label className="check-row">
               <input
                 type="checkbox"

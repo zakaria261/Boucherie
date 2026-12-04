@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SiteMeasure } from "./measure";
+import { OffersSignup } from "./offers";
 import {
   createContext,
   useCallback,
@@ -401,7 +402,7 @@ export function StoreShell({
         </nav>
       </header>
       <main id="main">{children}</main>
-      <Footer settings={settings} />
+      <Footer settings={settings} offers={!pathname.startsWith("/offres")} />
       <SiteMeasure ready={ready} items={count} value={total} />
 
       {count > 0 && !hideBar && !open && (
@@ -576,10 +577,20 @@ export function StoreShell({
   );
 }
 
-function Footer({ settings }: { settings: Settings }) {
+function Footer({ settings, offers }: { settings: Settings; offers: boolean }) {
   const hours = scheduleLines(settings.pickup);
   return (
     <footer className="footer">
+      {/* Sur /offres, le formulaire de la page suffit. */}
+      {offers && (
+        <section className="footer-offers" aria-labelledby="footer-offers-title">
+          <div>
+            <h3 id="footer-offers-title">Recevez nos offres</h3>
+            <p>Arrivages, promotions et fêtes : les nouvelles de votre boucher par e-mail.</p>
+          </div>
+          <OffersSignup compact />
+        </section>
+      )}
       <div className="footer-grid">
         <div className="footer-brand">
           <Brand settings={settings} />

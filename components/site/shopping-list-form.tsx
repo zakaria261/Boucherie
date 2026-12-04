@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { cloneElement, useEffect, useRef, useState } from "react";
+import { OffersChoice } from "./offers";
 import { ArrowRight, Check, NotebookPen, Pencil, Send, ShoppingBag } from "lucide-react";
 import { parseFreeItems, validEmail, validPhone } from "@/lib/requests";
 import { formatTime, linePrice, longDate, money, portionLabel } from "@/lib/shop";
@@ -137,6 +138,7 @@ export function ShoppingListForm() {
   const joined = joinCart && count > 0;
   const [draft, setDraft] = useState<Draft>(empty);
   const [step, setStep] = useState<"saisie" | "recap">("saisie");
+  const [noOffers, setNoOffers] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [itemErrors, setItemErrors] = useState<Record<number, string>>({});
   const [needTime, setNeedTime] = useState(true);
@@ -236,6 +238,7 @@ export function ShoppingListForm() {
           date: draft.date,
           time: draft.time,
           notes: draft.notes,
+          offers: !noOffers,
           items: serializeItems(filled, false),
           ...(joined
             ? { cart: cart.map((i) => ({ ...i, price: effectivePrice(products.find((p) => p.id === i.id)!) })) }
@@ -398,6 +401,7 @@ export function ShoppingListForm() {
         <Field id="email" label="E-mail" hint="Confirmation, suivi de la commande et votre espace client : historique et fidélité." error={errors.email}>
           <input type="email" inputMode="email" autoComplete="email" value={draft.email} maxLength={150} onChange={(e) => set({ email: e.target.value })} />
         </Field>
+        <OffersChoice email={draft.email} refused={noOffers} onChange={setNoOffers} />
       </section>
 
       <section className="card">

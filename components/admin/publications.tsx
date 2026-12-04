@@ -10,6 +10,7 @@ import {
   CalendarClock,
   ChefHat,
   ChevronRight,
+  Mail,
   Clock3,
   Megaphone,
   Newspaper,
@@ -57,11 +58,13 @@ export function PublicationsScreen({
   posts,
   recipes,
   products,
+  owner = false,
 }: {
   promotions: PromoRow[];
   posts: Post[];
   recipes: Recipe[];
   products: Product[];
+  owner?: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useScreenState<Tab>("publications-tab", "promotions");
@@ -80,6 +83,18 @@ export function PublicationsScreen({
           <Plus size={20} /> Nouvelle publication
         </button>
         <div className="group-body">
+          {owner && (
+            <Link transitionTypes={PUSH} href="/admin/publications/emails" className="row">
+              <span className="row-icon tone-red">
+                <Mail size={17} />
+              </span>
+              <span className="row-text">
+                <span className="row-label">Campagnes e-mail</span>
+                <span className="row-detail">Offres et nouvelles envoyées à vos clients inscrits</span>
+              </span>
+              <ChevronRight className="row-chevron" size={18} />
+            </Link>
+          )}
           <Link transitionTypes={PUSH} href="/admin/stock" className="row">
             <span className="row-icon tone-green">
               <Store size={17} />

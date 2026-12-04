@@ -11,7 +11,7 @@ import { PublicationsScreen } from "@/components/admin/publications";
 export const metadata = { title: "Publications" };
 
 export default async function PublicationsPage() {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
   const products = await getProducts(true);
   const promotions = (await getPromotions()).map((p) => {
     const product = products.find((x) => x.id === p.productId);
@@ -28,6 +28,7 @@ export default async function PublicationsPage() {
       posts={await getPosts()}
       recipes={await getRecipes(true)}
       products={products}
+      owner={admin.role === "owner"}
     />
   );
 }

@@ -9,7 +9,8 @@ import { origins } from "@/lib/types";
 import { whatsappLink } from "@/lib/whatsapp";
 import type { CustomerFile, CustomerRow } from "@/lib/server/customer-admin";
 import { api, haptic } from "./api";
-import { Empty, NavHeader, PUSH, Section, Segmented, Sheet, StatusPill, useHud, useScreenState } from "./ui";
+import { Empty, NavHeader, PUSH, Section, Segmented, Sheet, StatusPill, Toggle, useHud, useScreenState } from "./ui";
+import { reachable } from "@/lib/campaigns";
 
 const day = (iso: string) =>
   iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -207,6 +208,32 @@ export function CustomerFileScreen({ initial, owner = false }: { initial: Custom
             </span>
           </div>
         </Section>
+
+        {owner && (
+          <Section
+            title="Offres par e-mail"
+            footer={
+              file.offers.status
+                ? `${file.offers.status === "inscrit" ? "Inscrit" : file.offers.status === "désinscrit" ? "Désinscrit" : "Confirmation en attente"} depuis le ${day(file.offers.at!)} (${file.offers.source}).`
+                : file.offers.pro
+                  ? "Professionnel : reçoit les campagnes tant qu’il ne refuse pas."
+                  : "Client antérieur aux offres : il pourra s’inscrire lors de sa prochaine commande ou sur le site."
+            }
+          >
+            <Toggle
+              label="Reçoit les campagnes"
+              detail="N’activez qu’avec l’accord du client."
+              checked={reachable(file.offers.status ? { status: file.offers.status } : undefined, file.offers.pro)}
+              disabled={busy}
+              onChange={(on) =>
+                run(async () => {
+                  await api("/api/admin/campagnes", "POST", { action: "consentement", email: customer.email, status: on ? "inscrit" : "désinscrit" });
+                  await reload();
+                }, on ? "Inscrit aux offres" : "Désinscrit")
+              }
+            />
+          </Section>
+        )}
 
         {loyalty.enabled && (
           <Section title="Fidélité" footer={`Récompense : ${loyalty.reward} (${loyalty.threshold} points).`}>

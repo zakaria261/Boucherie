@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { OffersChoice } from "./offers";
 import { CalendarClock, Minus, Package, Plus, Send, X } from "lucide-react";
 import { daysLabel, type Lot, type Marinade } from "@/lib/offers";
 import { validEmail, validPhone } from "@/lib/requests";
@@ -92,6 +93,7 @@ function LotOrder({ lot, marinades, onClose }: { lot: Lot; marinades: Marinade[]
   const [quantity, setQuantity] = useState(1);
   const [marinade, setMarinade] = useState("");
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", notes: "" });
+  const [noOffers, setNoOffers] = useState(false);
   // Client connecté : coordonnées de son espace client, sans écraser une saisie.
   const account = useAccount();
   useEffect(() => {
@@ -141,7 +143,7 @@ function LotOrder({ lot, marinades, onClose }: { lot: Lot; marinades: Marinade[]
       const response = await fetch("/api/lot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestKey: attemptKey(keyName), lotId: lot.id, quantity, marinade, ...form, ...pickup }),
+        body: JSON.stringify({ requestKey: attemptKey(keyName), lotId: lot.id, quantity, marinade, ...form, ...pickup, offers: !noOffers }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.token) throw new Error(result.error || "Votre commande n’a pas pu être enregistrée. Réessayez.");
@@ -215,6 +217,7 @@ function LotOrder({ lot, marinades, onClose }: { lot: Lot; marinades: Marinade[]
         <Field id="lot-email" label="E-mail" hint="Confirmation, suivi de la commande et votre espace client : historique et fidélité." error={errors.email}>
           <input type="email" inputMode="email" autoComplete="email" maxLength={150} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </Field>
+        <OffersChoice email={form.email} refused={noOffers} onChange={setNoOffers} />
 
         <PickupPicker
           date={pickup.date}

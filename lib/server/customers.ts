@@ -12,6 +12,7 @@ import { hash, HttpError, rateLimit, textField } from "./security";
 import { getCustomerByEmail, normalEmail, ordersOf, saveCustomer } from "./customer-records";
 import { linkEmail } from "./customer-links";
 import { balance, loyaltyKey } from "./loyalty";
+import { getConsent, setConsent } from "./marketing";
 
 export const customerCookie = "faubourg_client";
 const CODE_MINUTES = 10;
@@ -167,7 +168,15 @@ export async function accountView(email: string) {
       : null,
     orders,
     loyalty: await customerLoyalty(phones),
+    /** Inscrit aux offres par e-mail. */
+    offers: (await getConsent(email))?.status === "inscrit",
   };
+}
+
+/** Interrupteur « Recevoir les offres par e-mail » de l'espace client. */
+export async function setOffers(email: string, accept: boolean) {
+  const customer = await getCustomerByEmail(email);
+  await setConsent(email, accept ? "inscrit" : "désinscrit", "espace client", { firstName: customer?.firstName });
 }
 
 /** « Mes informations » : nom et téléphone proposés aux prochaines commandes. */

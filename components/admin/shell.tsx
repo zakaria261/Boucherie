@@ -67,10 +67,22 @@ export function AdminShell({
   const [offline, setOffline] = useState(false);
   const [banner, setBanner] = useState<Order | null>(null);
   const known = useRef(new Set(initialOrders.map((o) => o.id)));
+  // Commandes modifiées ici à l'instant : une page préchargée avant
+  // l'enregistrement ne doit pas effacer la modification (ligne cochée…).
+  const touched = useRef(new Map<string, number>());
 
   useEffect(() => {
-    // Les données du serveur font foi à chaque navigation.
-    setOrders(initialOrders);
+    // Les données du serveur font foi à chaque navigation, sauf pour une
+    // commande modifiée dans les 30 dernières secondes.
+    const now = Date.now();
+    setOrders((list) => {
+      const local = new Map(list.map((o) => [o.id, o]));
+      return initialOrders.map((o) => {
+        const mine = local.get(o.id);
+        const at = touched.current.get(o.id);
+        return mine && at && now - at < 30_000 && mine.updatedAt >= o.updatedAt ? mine : o;
+      });
+    });
     initialOrders.forEach((o) => known.current.add(o.id));
   }, [initialOrders]);
 
@@ -235,6 +247,7 @@ export function AdminShell({
 
   const replace = useCallback((order: Order) => {
     known.current.add(order.id);
+    touched.current.set(order.id, Date.now());
     setOrders((list) =>
       list.some((o) => o.id === order.id)
         ? list.map((o) => (o.id === order.id ? order : o))

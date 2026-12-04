@@ -34,7 +34,7 @@ type Loyalty =
       history: { at: string; type: string; points: number; reason: string }[];
     };
 type Profile = { firstName: string; lastName: string; phone: string; since: string } | null;
-type Account = { email: string | null; profile: Profile; orders: Summary[]; loyalty: Loyalty };
+type Account = { email: string | null; profile: Profile; orders: Summary[]; loyalty: Loyalty; offers?: boolean };
 
 const CLIENT_KEY = "faubourg-client";
 const signedOut: Account = { email: null, profile: null, orders: [], loyalty: { enabled: false } };
@@ -156,6 +156,7 @@ export function MyOrders() {
       {account.email && account.profile && (
         <ProfileForm email={account.email} profile={account.profile} onSaved={setAccount} />
       )}
+      {account.email && <OffersCard on={Boolean(account.offers)} onSaved={setAccount} />}
     </div>
   );
 }
@@ -326,6 +327,43 @@ function LoyaltyCard({ loyalty }: { loyalty: Extract<Loyalty, { enabled: true }>
             ))}
           </ul>
         </details>
+      )}
+    </section>
+  );
+}
+
+/** Offres par e-mail : un interrupteur, effet immédiat. */
+function OffersCard({ on, onSaved }: { on: boolean; onSaved: (a: Account) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <section className="account-card" aria-labelledby="offres-titre">
+      <h2 id="offres-titre">Offres par e-mail</h2>
+      <label className="check-row">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          disabled={busy}
+          onChange={async (e) => {
+            setError("");
+            setBusy(true);
+            try {
+              onSaved(await post({ action: "offres", accept: e.target.checked }));
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        Recevoir les offres et nouveautés de la boucherie
+      </label>
+      <p>Les e-mails de suivi de vos commandes ne sont pas concernés.</p>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
       )}
     </section>
   );

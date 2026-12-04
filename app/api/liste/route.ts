@@ -1,3 +1,4 @@
+import { recordOrderConsent, refusedOffers } from "@/lib/server/marketing";
 import { after } from "next/server";
 import { markOrdered } from "@/lib/server/analytics";
 import { fail, HttpError, jsonBody, rateLimit, sameOrigin } from "@/lib/server/security";
@@ -44,6 +45,8 @@ export async function POST(request: Request) {
     }
     // Mesure d'audience : cette visite a abouti (son panier n'est pas abandonné).
     if (created) after(() => markOrdered(request));
+    // Offres par e-mail : le client a été prévenu dans le formulaire et pouvait refuser.
+    if (created) after(() => recordOrderConsent(order, refusedOffers(body)));
     return Response.json({ id: order.id, token: order.token }, { status: created ? 201 : 200 });
   } catch (error) {
     return fail(error);

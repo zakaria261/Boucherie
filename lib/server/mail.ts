@@ -66,9 +66,64 @@ export async function sendMail(message: {
   }
 }
 
+export type BatchMessage = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
+};
+/**
+ * Envoi groupé (100 e-mails au plus par appel), pour les campagnes.
+ * « limited » : limite du fournisseur atteinte (par seconde, jour ou mois),
+ * l'envoi reprendra plus tard ; rien n'est parti.
+ */
+export async function sendBatch(
+  messages: BatchMessage[],
+  options: { from: string; idempotencyKey: string },
+): Promise<"sent" | "limited" | "not-configured" | "failed"> {
+  if (!messages.length) return "sent";
+  if (process.env.MAIL_OUTBOX === "1") {
+    const outbox = JSON.parse((await kvGet("mail-outbox")) || "[]") as unknown[];
+    for (const m of messages)
+      outbox.unshift({ to: m.to, subject: m.subject, text: m.text, headers: m.headers, at: new Date().toISOString() });
+    await kvSet("mail-outbox", JSON.stringify(outbox.slice(0, 200)));
+    return "sent";
+  }
+  const key = apiKey();
+  if (!key) return "not-configured";
+  try {
+    const response = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": options.idempotencyKey,
+      },
+      body: JSON.stringify(
+        messages.map((m) => ({
+          from: options.from,
+          to: [m.to],
+          subject: m.subject,
+          html: m.html,
+          text: m.text,
+          ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+          ...(m.headers ? { headers: m.headers } : {}),
+        })),
+      ),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (response.ok) return "sent";
+    return response.status === 429 ? "limited" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
 /* ——— Gabarit commun : sobre, lisible sur téléphone, sans image obligatoire ——— */
 
-function layout(opts: { preheader: string; title: string; intro: string; body: string; footer: string }) {
+function layout(opts: { preheader: string; title: string; intro: string; body: string; footer: string; reason?: string }) {
   const logo = `${siteUrl}/images/logo-original.png`;
   return `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(opts.title)}</title></head>
@@ -87,7 +142,7 @@ function layout(opts: { preheader: string; title: string; intro: string; body: s
 ${opts.body}
 <tr><td style="padding:24px 28px 28px;border-top:1px solid #eeece9;font-size:13px;line-height:1.6;color:#6e6a65;">${opts.footer}</td></tr>
 </table>
-<p style="margin:16px 0 0;font-size:12px;color:#8f8a83;">Vous recevez cet e-mail car vous avez passé commande sur ${escape(siteUrl.replace(/^https?:\/\//, ""))}.</p>
+<p style="margin:16px 0 0;font-size:12px;color:#8f8a83;">${escape(opts.reason || `Vous recevez cet e-mail car vous avez passé commande sur ${siteUrl.replace(/^https?:\/\//, "")}.`)}</p>
 </td></tr></table></body></html>`;
 }
 
@@ -251,6 +306,27 @@ export async function emailLoginCode(to: string, code: string): Promise<EmailDel
     subject: `${code} est votre code de connexion`,
     html,
     text: `Votre code de connexion : ${code}\nValable 10 minutes. Vous n’avez rien demandé ? Ignorez cet e-mail.\n\n${settings.name}`,
+    replyTo: settings.email,
+  });
+}
+
+/** Inscription aux offres depuis le site : confirmation par lien (l'adresse est bien la sienne). */
+export async function emailConfirmOffers(to: string, url: string): Promise<EmailDelivery> {
+  const settings = await getSettings();
+  const html = layout({
+    preheader: "Un clic pour confirmer votre inscription.",
+    title: "Confirmez votre inscription",
+    intro: `Vous avez demandé à recevoir les offres et nouveautés de ${escape(settings.name)}. Confirmez d’un clic : sans confirmation, vous ne recevrez rien.`,
+    body: `<tr><td style="padding:22px 28px 26px;">${button(url, "Confirmer mon inscription")}
+<p style="margin:14px 0 0;font-size:13px;color:#6e6a65;">Vous n’avez rien demandé ? Ignorez simplement cet e-mail.</p></td></tr>`,
+    footer: `<strong style="color:#121212;">${escape(settings.name)}</strong><br>${escape(settings.address)}`,
+    reason: "Vous recevez cet e-mail car votre adresse a été saisie sur notre site.",
+  });
+  return sendMail({
+    to,
+    subject: "Confirmez votre inscription à nos offres",
+    html,
+    text: `Confirmez votre inscription aux offres de ${settings.name} : ${url}\n\nVous n’avez rien demandé ? Ignorez cet e-mail.`,
     replyTo: settings.email,
   });
 }

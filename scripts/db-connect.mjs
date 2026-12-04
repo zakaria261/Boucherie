@@ -83,4 +83,6 @@ export const TABLES = [
   "audit",
   "loyalty_accounts",
   "customers",
+  "marketing",
+  "campaigns",
 ];

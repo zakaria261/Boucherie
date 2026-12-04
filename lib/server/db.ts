@@ -99,6 +99,12 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS visits_last_at ON visits (last_at)",
   "CREATE TABLE IF NOT EXISTS site_events (id BIGSERIAL PRIMARY KEY, at BIGINT NOT NULL, day TEXT NOT NULL, visitor TEXT NOT NULL, type TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS site_events_day ON site_events (day, visitor)",
+  // Campagnes e-mail (lib/server/marketing.ts) : consentement par adresse,
+  // campagnes, envois (un par destinataire, jamais deux) et clics.
+  "CREATE TABLE IF NOT EXISTS marketing (email TEXT PRIMARY KEY, data TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS campaigns (id TEXT PRIMARY KEY, data TEXT NOT NULL, seq BIGSERIAL)",
+  "CREATE TABLE IF NOT EXISTS campaign_sends (campaign TEXT NOT NULL, email TEXT NOT NULL, first_name TEXT NOT NULL, status TEXT NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (campaign, email))",
+  "CREATE TABLE IF NOT EXISTS campaign_clicks (campaign TEXT NOT NULL, recipient TEXT NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (campaign, recipient))",
 ];
 
 // BIGINT et COUNT(*) en nombres JavaScript (valeurs bien inférieures à 2^53).
@@ -198,6 +204,8 @@ export const TABLES = [
   "audit",
   "loyalty_accounts",
   "customers",
+  "marketing",
+  "campaigns",
 ] as const;
 
 async function migrate(id: string, run: () => Promise<void>) {

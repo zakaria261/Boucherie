@@ -1,3 +1,4 @@
+import { recordOrderConsent, refusedOffers } from "@/lib/server/marketing";
 import { after } from "next/server";
 import { markOrdered } from "@/lib/server/analytics";
 import { fail, HttpError, jsonBody, rateLimit, sameOrigin } from "@/lib/server/security";
@@ -19,7 +20,8 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
-    const draft = parseProRequest(await jsonBody(request, 80000));
+    const body = await jsonBody(request, 80000);
+    const draft = parseProRequest(body);
     const table = draft.details.requestType === "devis" ? "quotes" : "orders";
     const prior = await one<{ token: string }>(`SELECT token FROM ${table} WHERE request_key = ?`, draft.key);
     if (prior) return Response.json({ token: prior.token, repeated: true });
@@ -33,6 +35,8 @@ export async function POST(request: Request) {
       });
       if (created) await notifyOwnerNewQuote(quote).catch(() => "failed");
       if (created) after(() => markOrdered(request));
+      if (created)
+        after(() => recordOrderConsent({ email: draft.details.email, name: draft.details.contactName }, refusedOffers(body)));
       return Response.json({ id: quote.id, token: quote.token, type: "devis" }, { status: created ? 201 : 200 });
     }
 
@@ -67,6 +71,8 @@ export async function POST(request: Request) {
     }
     // Mesure d'audience : cette visite a abouti (son panier n'est pas abandonné).
     if (created) after(() => markOrdered(request));
+    // Offres par e-mail : le client a été prévenu dans le formulaire et pouvait refuser.
+    if (created) after(() => recordOrderConsent(order, refusedOffers(body)));
     return Response.json({ id: order.id, token: order.token, type: "commande" }, { status: created ? 201 : 200 });
   } catch (error) {
     return fail(error);

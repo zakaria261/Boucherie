@@ -1,3 +1,4 @@
+import { recordOrderConsent, refusedOffers } from "@/lib/server/marketing";
 import { after } from "next/server";
 import { markOrdered } from "@/lib/server/analytics";
 import { refreshSite } from "@/lib/server/refresh";
@@ -18,7 +19,8 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
-    const draft = parseOrderRequest(await jsonBody(request));
+    const body = await jsonBody(request);
+    const draft = parseOrderRequest(body);
     // Un nouvel essai (double appui, réseau instable) renvoie la même commande
     // sans être compté dans les limites anti-abus.
     const prior = await one<{ id: string; token: string }>(
@@ -58,6 +60,8 @@ export async function POST(request: Request) {
     refreshSite();
     // Mesure d'audience : cette visite a abouti (son panier n'est pas abandonné).
     after(() => markOrdered(request));
+    // Offres par e-mail : le client a été prévenu dans le formulaire et pouvait refuser.
+    after(() => recordOrderConsent(order, refusedOffers(body)));
     return Response.json({ id: order.id, token: order.token }, { status: 201 });
   } catch (error) {
     return fail(error);
