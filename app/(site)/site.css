@@ -6291,3 +6291,18 @@ html[data-theme="dark"] .review-cta {
 .site .footer .footer-offers .offers-done {
   color: #fff;
 }
+/* Mentions des cartes : sur une ligne, même sur un petit téléphone à deux colonnes. */
+@media (max-width: 640px) {
+  .product-tags {
+    left: 7px;
+    right: 7px;
+    top: 7px;
+  }
+  .product-tags .tag {
+    max-width: 100%;
+    padding: 4px 7px;
+    font-size: clamp(0.54rem, 2.75vw, 0.68rem);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}

@@ -1,8 +1,6 @@
+import { GENERIC_DESCRIPTION } from "../product-copy";
 import { getProducts, getSettings } from "./db";
 import { subscriptionCount } from "./push";
-
-const GENERIC =
-  "Sélectionné et préparé avec soin par nos artisans bouchers. Une belle pièce pour retrouver le plaisir de cuisiner et de partager.";
 
 /** Points à compléter avant l'ouverture au public, sans rien supposer. */
 export async function launchChecklist() {
@@ -10,7 +8,7 @@ export async function launchChecklist() {
   const products = await getProducts(true);
   const subscriptions = await subscriptionCount();
   const noInfo = products.filter((p) => !p.origin && !p.allergens).length;
-  const generic = products.filter((p) => p.description === GENERIC).length;
+  const generic = products.filter((p) => p.description === GENERIC_DESCRIPTION).length;
   const origin = process.env.APP_ORIGIN || "";
   return [
     {

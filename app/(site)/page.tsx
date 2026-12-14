@@ -85,7 +85,7 @@ export default async function Home() {
           text: "Des colis pour toute la famille et nos marinades maison, à retirer le lendemain en boutique.",
           cta: "Voir les lots",
           href: "/lots-et-marinades",
-          image: "/images/emince-de-poulet-orientale.jpg",
+          image: "/images/lots-viandes.jpg",
           tone: "sand" as const,
         }]
       : []),

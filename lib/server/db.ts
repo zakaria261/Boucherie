@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
+import { GENERIC_DESCRIPTION, withCopy } from "../product-copy";
 import seed from "../products.json";
 import type {
   Company,
@@ -225,8 +226,7 @@ async function seedDatabase() {
     for (const item of seed) {
       const product = normalizeProduct({
         ...item,
-        description:
-          "Sélectionné et préparé avec soin par nos artisans bouchers. Une belle pièce pour retrouver le plaisir de cuisiner et de partager.",
+        description: GENERIC_DESCRIPTION,
         ingredients: "",
         badge:
           item.id === "merguez-maison"
@@ -244,6 +244,20 @@ async function seedDatabase() {
         item.id,
         JSON.stringify(product),
       );
+    }
+  });
+  // Une description par produit à la place du texte de départ, une seule fois :
+  // les textes écrits depuis l'app sont gardés.
+  await migrate("product-copy-2026-12", async () => {
+    for (const { id, data } of await all<{ id: string; data: string }>("SELECT id, data FROM products")) {
+      const product = normalizeProduct(JSON.parse(data));
+      const next = withCopy(product);
+      if (next)
+        await exec(
+          "UPDATE products SET data = ? WHERE id = ?",
+          JSON.stringify({ ...next, version: product.version + 1 }),
+          id,
+        );
     }
   });
   const settings: Settings = normalizeSettings({
