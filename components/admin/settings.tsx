@@ -6,7 +6,7 @@ import type { DaySchedule, Settings } from "@/lib/types";
 import { scheduleLines } from "@/lib/pickup";
 import { api } from "./api";
 import { ImageField } from "./image-field";
-import { NavHeader, Section, Stepper, Toggle, useHud } from "./ui";
+import { NavHeader, Row, Section, Stepper, Toggle, useHud } from "./ui";
 import { useOrders } from "./shell";
 
 /** Brouillon des réglages, enregistré en une fois avec contrôle de version. */
@@ -131,12 +131,13 @@ export function ShopSettings({ initial }: { initial: Settings }) {
           ))}
         </Section>
         <Section title="Accueil du site">
+          <Row href="/admin/publications/accueil" label="Photos et textes de l’accueil" detail="Grandes photos, spécialités, encarts, questions" />
           {text("headline", "Accroche sous le nom", { max: 200, required: true })}
           {text("announcement", "Message du bandeau supérieur", { max: 150, required: true })}
           {text("intro", "Présentation courte", { max: 700, rows: 3, required: true })}
           <div className="pad">
-            <span className="field-title">Photo d’accueil</span>
-            <ImageField label="Photo d’accueil" value={s.hero} onChange={(v) => set({ hero: v })} onBusy={setUploading} />
+            <span className="field-title">Photo transmise à Google</span>
+            <ImageField label="Photo transmise à Google" value={s.hero} onChange={(v) => set({ hero: v })} onBusy={setUploading} />
           </div>
           <div className="pad">
             <span className="field-title">Logo</span>

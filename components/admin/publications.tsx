@@ -6,6 +6,7 @@ import {
   BadgePercent,
   BookOpen,
   Gift,
+  Images,
   Package,
   CalendarClock,
   ChefHat,
@@ -83,6 +84,16 @@ export function PublicationsScreen({
           <Plus size={20} /> Nouvelle publication
         </button>
         <div className="group-body">
+          <Link transitionTypes={PUSH} href="/admin/publications/accueil" className="row">
+            <span className="row-icon tone-blue">
+              <Images size={17} />
+            </span>
+            <span className="row-text">
+              <span className="row-label">Accueil du site</span>
+              <span className="row-detail">Grandes photos, spécialités, textes : tout se modifie ici</span>
+            </span>
+            <ChevronRight className="row-chevron" size={18} />
+          </Link>
           {owner && (
             <Link transitionTypes={PUSH} href="/admin/publications/emails" className="row">
               <span className="row-icon tone-red">

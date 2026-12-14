@@ -30,11 +30,14 @@ export function ImageField({
   onChange,
   label = "Photo du produit",
   onBusy,
+  preview = true,
 }: {
   value: string;
   onChange: (value: string) => void;
   label?: string;
   onBusy?: (busy: boolean) => void;
+  /** Faux quand l'écran affiche déjà son propre aperçu. */
+  preview?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -73,20 +76,22 @@ export function ImageField({
 
   return (
     <div className="image-field">
-      <div
-        className={`image-preview ${value ? "" : "empty"}`}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          if (!busy) void upload(e.dataTransfer.files[0]);
-        }}
-      >
-        {value ? <img src={value} alt={label} /> : <ImagePlus size={34} />}
-        {busy && <span className="image-busy">Envoi…</span>}
-      </div>
+      {preview && (
+        <div
+          className={`image-preview ${value ? "" : "empty"}`}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (!busy) void upload(e.dataTransfer.files[0]);
+          }}
+        >
+          {value ? <img src={value} alt={label} /> : <ImagePlus size={34} />}
+          {busy && <span className="image-busy">Envoi…</span>}
+        </div>
+      )}
       <div className="image-buttons">
         <button type="button" className="btn tinted" disabled={busy} onClick={() => camera.current?.click()}>
-          <Camera size={18} /> Prendre une photo
+          <Camera size={18} /> {busy && !preview ? "Envoi…" : "Prendre une photo"}
         </button>
         <button type="button" className="btn tinted" disabled={busy} onClick={() => gallery.current?.click()}>
           <ImagePlus size={18} /> {value ? "Changer la photo" : "Choisir une photo"}

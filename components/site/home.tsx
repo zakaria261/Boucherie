@@ -2,21 +2,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import type { HomeCard } from "@/lib/home-content";
 import type { PublicProduct } from "@/lib/types";
 import { ProductCard } from "./product-card";
 import { Photo } from "./photo";
 
-export type Slide = {
-  id: string;
-  kicker: string;
-  title: string;
-  text: string;
-  cta: string;
-  href: string;
-  image: string;
-  /** Teinte de fond du panneau de texte. */
-  tone?: "sand" | "stone" | "blush";
-};
+/** Teintes de fond du panneau de texte, en alternance. */
+const tones = ["sand", "stone", "blush"] as const;
 
 const reduced = () =>
   typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,7 +17,7 @@ const reduced = () =>
  * Carrousel d'accueil : diapositives arrondies, voisines visibles sur les
  * côtés, défilement automatique suspendu au survol, au toucher et au focus.
  */
-export function HeroSlider({ slides }: { slides: Slide[] }) {
+export function HeroSlider({ slides }: { slides: HomeCard[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -95,22 +87,22 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
         {slides.map((s, i) => (
           <article
             key={s.id}
-            className={`slide tone-${s.tone || "sand"}`}
+            className={`slide tone-${tones[i % tones.length]}`}
             aria-roledescription="diapositive"
             aria-label={`${i + 1} sur ${slides.length} : ${s.title}`}
             aria-hidden={i !== index}
             onClick={i !== index ? () => go(i) : undefined}
           >
             <div className="slide-text">
-              <span className="slide-kicker">{s.kicker}</span>
+              {s.kicker && <span className="slide-kicker">{s.kicker}</span>}
               <h2>{s.title}</h2>
-              <p>{s.text}</p>
+              {s.text && <p>{s.text}</p>}
               <Link className="button pill" href={s.href} tabIndex={i === index ? 0 : -1}>
                 {s.cta} <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
             <div className="slide-photo">
-              <Photo src={s.image} sizes="(min-width: 900px) 640px, 100vw" preload={i === 0} />
+              <Photo src={s.image} focus={s.focus} sizes="(min-width: 900px) 640px, 100vw" preload={i === 0} />
             </div>
           </article>
         ))}

@@ -11,12 +11,15 @@ export function Photo({
   sizes,
   preload = false,
   className,
+  focus,
 }: {
   src: string;
   alt?: string;
   sizes: string;
   preload?: boolean;
   className?: string;
+  /** Cadrage choisi dans l'app : point gardé visible, en %. */
+  focus?: [number, number];
 }) {
   if (!src) return null;
   return (
@@ -29,6 +32,7 @@ export function Photo({
       preload={preload}
       loading={preload ? "eager" : "lazy"}
       className={className}
+      style={focus ? { objectPosition: `${focus[0]}% ${focus[1]}%` } : undefined}
     />
   );
 }

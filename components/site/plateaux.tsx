@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { OffersChoice } from "./offers";
 import { CalendarClock, Minus, Plus, Send, Users, Wallet, X } from "lucide-react";
 import { BUDGET_RANGE, estimateLabel, MAX_PEOPLE, type Plateau } from "@/lib/plateaux";
+import type { SitePlateau } from "@/lib/home-content";
 import type { Marinade } from "@/lib/offers";
 import { validEmail, validPhone } from "@/lib/requests";
 import { Photo } from "./photo";
@@ -15,7 +16,7 @@ import { useAccount } from "./use-account";
 const CLIENT_KEY = "faubourg-client";
 
 /** Plateaux à partager : présentation et commande (personnes ou budget). */
-export function PlateauxView({ plateaux, marinades }: { plateaux: Plateau[]; marinades: Marinade[] }) {
+export function PlateauxView({ plateaux, marinades }: { plateaux: SitePlateau[]; marinades: Marinade[] }) {
   const [open, setOpen] = useState<Plateau | null>(null);
   return (
     <>
@@ -27,7 +28,7 @@ export function PlateauxView({ plateaux, marinades }: { plateaux: Plateau[]; mar
         {plateaux.map((p) => (
           <article className="plateau-card" key={p.id} aria-labelledby={`${p.id}-nom`}>
             <div className="plateau-media">
-              <Photo src={p.image} alt={p.name} sizes="(min-width: 1000px) 400px, (min-width: 640px) 50vw, 100vw" />
+              <Photo src={p.image} focus={p.focus} alt={p.name} sizes="(min-width: 1000px) 400px, (min-width: 640px) 50vw, 100vw" />
             </div>
             <div className="plateau-body">
               <h3 id={`${p.id}-nom`}>{p.name}</h3>

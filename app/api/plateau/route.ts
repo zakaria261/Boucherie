@@ -8,7 +8,9 @@ import { getOffers } from "@/lib/server/offers";
 import { parseListeRequest } from "@/lib/server/requests";
 import { emailOrder } from "@/lib/server/mail";
 import { notifyOwnerNewOrder } from "@/lib/server/push";
-import { BUDGET_RANGE, estimateLabel, MAX_PEOPLE, plateaux } from "@/lib/plateaux";
+import { BUDGET_RANGE, estimateLabel, MAX_PEOPLE } from "@/lib/plateaux";
+import { sitePlateaux } from "@/lib/home-content";
+import { getHome } from "@/lib/server/home";
 import { parisNow } from "@/lib/shop";
 import type { FreeItem } from "@/lib/types";
 
@@ -23,7 +25,7 @@ export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const body = await jsonBody(request, 20000);
-    const plateau = plateaux.find((p) => p.id === body.plateauId);
+    const plateau = sitePlateaux(await getHome()).find((p) => p.id === body.plateauId);
     if (!plateau) throw new HttpError(409, "Ce plateau n’est plus proposé. Actualisez la page.");
 
     let size: string;

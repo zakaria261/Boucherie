@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getOffers } from "@/lib/server/offers";
-import { plateaux } from "@/lib/plateaux";
+import { getHome } from "@/lib/server/home";
+import { sitePlateaux } from "@/lib/home-content";
 import { PlateauxView } from "@/components/site/plateaux";
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 
 export default async function PlateauxPage() {
   const { marinades } = await getOffers();
+  const plateaux = sitePlateaux(await getHome());
   return (
     <div className="page">
       <header className="page-head">

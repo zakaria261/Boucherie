@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { faq } from "@/lib/faq";
 import { Mail, MapPin, MessageCircle, Navigation, Phone, Star } from "lucide-react";
 import { getSettings } from "@/lib/server/db";
+import { getHome } from "@/lib/server/home";
 import { OpeningHours } from "@/components/site/hours";
 import { directionsUrl, placeUrl, reviewUrl, telHref } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 export default async function Contact() {
   const s = await getSettings();
+  const { faq } = await getHome();
   const whatsapp = whatsappLink(
     s.whatsapp,
     "Bonjour, j’ai une question pour la Boucherie du Faubourg.",

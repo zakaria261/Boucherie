@@ -22,6 +22,7 @@ import {
   SquarePlus,
   Store,
   UserRound,
+  Images,
 } from "lucide-react";
 import { api } from "./api";
 import { NavHeader, Row, Section, Sheet, useHud } from "./ui";
@@ -59,6 +60,7 @@ export function MoreScreen({
           <Row href="/admin/plus/fidelite" icon={<span className="row-icon tone-yellow"><Award size={17} /></span>} label="Fidélité" />
         </Section>
         <Section title="Boutique">
+          <Row href="/admin/publications/accueil" icon={<span className="row-icon tone-blue"><Images size={17} /></span>} label="Accueil du site" detail="Grandes photos, spécialités, textes" />
           <Row href="/admin/plus/boutique" icon={<span className="row-icon tone-red"><Store size={17} /></span>} label="Ma boutique" detail="Coordonnées, WhatsApp, textes et photos" />
           <Row href="/admin/plus/retraits" icon={<span className="row-icon tone-orange"><CalendarClock size={17} /></span>} label="Horaires et retraits" detail="Ouverture, créneaux, délais, fermetures" />
           <Row
